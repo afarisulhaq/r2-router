@@ -54,7 +54,7 @@ Halaman utama adalah daftar bucket; satu bucket dibuka sebagai halaman penuh den
 - Sesi dibaca dari server (`src/routes/+layout.server.ts` + `+page.server.ts`, lewat helper `src/lib/user.ts`), dan `ssr = true` supaya sidebar sudah terisi saat HTML pertama datang. Tanpa itu SvelteKit memakai ulang data halaman yang di-cache saat pindah dari `/team` ke `/?bucket=<id>`, sehingga `data.user` kosong dan app sempat merender gerbang login.
 - `src/lib/Bucket*.svelte` berisi keempat tab; `src/routes/+page.svelte` hanya mengurus state dan pemanggilan API.
 - `src/routes/login` tidak ada sebagai rute terpisah: gerbang login ada di `src/lib/LoginGate.svelte` dan muncul saat `/api/session` mengembalikan `authenticated: false`.
-- `DESIGN.md` memuat token dan aturan; `design/` menyimpan sumber FigCraft, ekspor PNG, dan catatan rancangan.
+- [Panduan desain](DESIGN.md) memuat token dan aturan antarmuka.
 
 Di bawah 900px sidebar berubah menjadi header ringkas, kolom tanggal tabel disembunyikan, dan form dialog memakai satu kolom.
 
