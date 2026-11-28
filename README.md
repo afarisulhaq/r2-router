@@ -2,19 +2,21 @@
 
 Aplikasi SvelteKit untuk Cloudflare Workers dengan Neon atau D1 selama transisi. Satu deployment menyediakan satu workspace tim, dengan beberapa koneksi R2, anggota, dan izin per bucket.
 
+[Menjalankan lokal](#menjalankan-lokal) · [Deploy ke Cloudflare Workers](#deploy-ke-cloudflare-workers)
+
 ## Menjalankan lokal
 
-Gunakan Bun 1.4.5 atau lebih baru.
+Jalankan perintah dari root repo. Gunakan Bun 1.4.5 atau lebih baru dan Node.js 22.12 atau lebih baru untuk Wrangler.
 
 ```sh
-bun install
-cp .dev.vars.example .dev.vars
+bun install --frozen-lockfile
+cp -n .dev.vars.example .dev.vars
 ```
 
-Isi `.dev.vars` dengan `APP_PASSWORD` (minimal 16 karakter), `SESSION_SECRET`, dan `ENCRYPTION_KEY` (dua secret acak berbeda, minimal 32 karakter).
+Isi `.dev.vars` dengan nilai lokal sesuai [daftar secret Worker](#3-siapkan-secret-worker). Untuk memakai D1 lokal, biarkan `DATABASE_URL` kosong. Wrangler menyimpan data lokal di `.wrangler/state`.
 
 ```sh
-bunx wrangler d1 migrations apply r2-hub --local
+bunx wrangler d1 migrations apply DB --local
 bun run build
 bun run preview
 ```
@@ -123,52 +125,111 @@ const result = await client.send(new ListObjectsV2Command({
 
 ## Deploy ke Cloudflare Workers
 
-Build Worker sudah lolos pemeriksaan lokal. Sebelum dipakai untuk data produksi, siapkan database dan secret Worker, lalu jalankan verifikasi pascadeploy dengan bucket uji. Storage Pool lintas akun diuji otomatis dengan dua akun simulasi. Uji dua akun R2 nyata dan impor data aktif ke Neon masih perlu dijalankan.
+### 1. Siapkan akun dan CLI
+
+Gunakan akun Cloudflare yang memiliki akses ke Workers dan database tujuan. Aktifkan R2 di akun pemilik bucket jika belum aktif. R2 Hub dapat menghubungkan bucket dari akun lain lewat kredensial S3 masing-masing bucket.
 
 ```sh
 bun install --frozen-lockfile
 bunx wrangler login
+bunx wrangler whoami
 ```
 
-### Pilih database
+Periksa akun tujuan di keluaran `whoami`. Nama Worker bawaan adalah `r2-hub`, sesuai `name` di `wrangler.jsonc`. Jika akun itu sudah punya Worker dengan nama tersebut, konfirmasi bahwa Worker tersebut memang tujuan deploy, atau ubah `name` sebelum lanjut.
 
-**D1.** Isi `database_id` pada `wrangler.jsonc` dengan ID D1 yang akan dipakai. Jika membuat database baru, jalankan `bunx wrangler d1 create r2-hub` terlebih dahulu. Terapkan migrasi sebelum deploy, termasuk saat memperbarui Worker yang sudah memakai D1. [Dokumentasi migrasi D1](https://developers.cloudflare.com/d1/reference/migrations/)
+### 2. Siapkan database produksi
+
+Untuk instalasi baru, pilih **D1** agar database dan Worker dikelola di Cloudflare, atau **Neon** jika workspace memakai Postgres. Jika memindahkan data yang sudah ada dari D1, ikuti [prosedur migrasi ke Neon](#memindahkan-data-d1-ke-neon) sebelum deploy.
+
+#### Opsi A — Cloudflare D1
 
 ```sh
-bunx wrangler d1 migrations apply r2-hub --remote
+bunx wrangler d1 create r2-hub
 ```
 
-**Neon kosong.** Siapkan Postgres kosong dan masukkan connection string dari Neon ke variabel lingkungan `DATABASE_URL`. Terapkan seluruh skema Postgres dalam urutan nama file. Jalur ini untuk instalasi baru dengan `psql` tersedia.
+Jika database sudah ada, gunakan `bunx wrangler d1 list` untuk menemukan ID-nya. Di `wrangler.jsonc`, ganti `REPLACE_WITH_DATABASE_ID` dengan UUID database tujuan. Pertahankan `binding` bernama `DB` dan `migrations_dir` bernilai `migrations`. Sesuaikan `database_name` jika nama database berbeda.
 
 ```sh
-cat migrations/neon/*.sql | psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 --single-transaction -f -
+bunx wrangler d1 migrations apply DB --remote
+bunx wrangler d1 migrations list DB --remote
 ```
 
-**Pindah dari D1 ke Neon.** Gunakan database Neon kosong dan biarkan skrip impor membuat skemanya. Sebelum mengambil snapshot final, hentikan operasi tulis, selesaikan sesi multipart dan pemindaian yang masih berjalan, lalu pastikan migrasi D1 sudah diterapkan. Jalankan perintah di direktori tepercaya dengan `sqlite3` terpasang dan gunakan nama snapshot baru. [Dokumentasi ekspor D1](https://developers.cloudflare.com/d1/wrangler-commands/#d1-export)
+Pastikan tidak ada migrasi tertunda. Jalankan `migrations apply` lagi sebelum deploy versi yang menambah migrasi. [Dokumentasi migrasi D1](https://developers.cloudflare.com/d1/reference/migrations/)
+
+#### Opsi B — Neon untuk instalasi baru
+
+Buat database Postgres kosong di Neon. Dari panel **Connect**, salin connection string untuk database dan role tujuan. Atur variabel lingkungan `DATABASE_URL` di terminal secara privat. Gunakan `psql` untuk menerapkan skema awal. [Panduan koneksi Neon](https://neon.com/docs/connect/connect-from-any-app)
 
 ```sh
-bunx wrangler d1 export r2-hub --remote --output snapshot.sql
-sqlite3 -bail snapshot.sqlite < snapshot.sql
-bun scripts/migrate-d1-to-neon.mjs snapshot.sqlite
-bun scripts/migrate-d1-to-neon.mjs snapshot.sqlite --apply
+cat migrations/neon/*.sql | psql "${DATABASE_URL:?Atur DATABASE_URL terlebih dahulu}" -X -v ON_ERROR_STOP=1 --single-transaction -f -
 ```
 
-Mode tanpa `--apply` menampilkan hitungan tabel. Mode `--apply` memakai `DATABASE_URL`, mengimpor dalam satu transaksi, dan memeriksa jumlah baris. Pertahankan `ENCRYPTION_KEY` untuk membuka kredensial lama dan `SESSION_SECRET` jika sesi lama perlu tetap berlaku. Simpan D1 dan snapshot sampai verifikasi selesai. Jeda penulisan selama cutover agar kedua database tidak menyimpang.
+Hapus properti `d1_databases` dan koma setelah properti `assets` di `wrangler.jsonc` untuk deployment khusus Neon. Tambahkan `DATABASE_URL` ke secret Worker. Untuk pembaruan berikutnya, terapkan hanya file SQL baru yang belum terpasang, sesuai urutan nama file.
 
-### Pasang secret dan deploy
+### 3. Siapkan secret Worker
 
-Sediakan berkas JSON secret di luar repo dengan `APP_PASSWORD` (minimal 16 karakter), `SESSION_SECRET`, dan `ENCRYPTION_KEY` (dua nilai acak berbeda, masing-masing minimal 32 karakter). Untuk Neon, tambahkan `DATABASE_URL` pada berkas secret. Worker memakai Neon ketika secret itu tersedia. Jika Worker hanya memakai Neon, hapus entri `d1_databases` dari konfigurasi deploy agar Wrangler tidak mencoba mengikat ID placeholder. Untuk kembali ke D1 dari Worker yang sudah memakai Neon, hapus secret `DATABASE_URL` dari Worker dan pastikan binding D1 terpasang.
+Simpan nilai produksi dalam berkas JSON di luar repo, misalnya `$HOME/r2-hub-secrets.json`. Jalankan `umask 077` sebelum membuat berkas agar hanya pemilik yang dapat membacanya. Untuk menghasilkan `SESSION_SECRET` dan `ENCRYPTION_KEY`, jalankan `openssl rand -hex 32` dua kali dan gunakan hasil yang berbeda.
+
+| Nama | Nilai |
+| --- | --- |
+| `APP_PASSWORD` | Kata sandi admin, minimal 16 karakter. |
+| `SESSION_SECRET` | Nilai acak minimal 32 karakter untuk menandatangani sesi. |
+| `ENCRYPTION_KEY` | Nilai acak minimal 32 karakter untuk mengenkripsi kredensial R2 dan key gateway. Pertahankan nilai yang sama pada redeploy agar data lama tetap bisa dibuka. |
+| `DATABASE_URL` | Connection string Postgres dari Neon. Tambahkan hanya jika deployment memakai Neon. |
+
+Isi contoh JSON berikut dengan nilai produksi. Untuk Neon, tambahkan entri `DATABASE_URL` ke objek yang sama.
+
+```json
+{
+  "APP_PASSWORD": "GANTI_DENGAN_KATA_SANDI_ADMIN",
+  "SESSION_SECRET": "GANTI_DENGAN_HASIL_ACAK_PERTAMA",
+  "ENCRYPTION_KEY": "GANTI_DENGAN_HASIL_ACAK_KEDUA"
+}
+```
+
+Wrangler mengunggah secret saat deploy. `.dev.vars` dipakai untuk konfigurasi lokal. [Dokumentasi secret Worker](https://developers.cloudflare.com/workers/configuration/secrets/)
+
+### 4. Build dan deploy
 
 ```sh
+bun run check
 bun run build
 bunx wrangler deploy --dry-run
-bun run deploy --secrets-file /path/ke/worker-secrets.json
+bun run deploy --secrets-file "$HOME/r2-hub-secrets.json"
 ```
 
-Gunakan kredensial R2 dengan izin terbatas ke bucket yang akan dihubungkan. Untuk mengaktifkan pool, hubungkan minimal dua bucket fisik, selesaikan pemindaian inventaris di **Storage Pool → Kelola S3**, lalu buat key pool.
+`--dry-run` memeriksa paket Worker secara lokal. `bun run deploy` membangun ulang paket dan memublikasikannya. Buka URL yang dicetak Wrangler, atau lihat URL Worker di **Workers & Pages**. Pada deploy berikutnya, `bun run deploy` memakai secret yang sudah terpasang. Jika mengganti backend, Worker memilih Neon selama `DATABASE_URL` tersedia. Siapkan binding `DB` dan migrasi D1 sebelum menghapus secret `DATABASE_URL` untuk kembali ke D1.
+
+### 5. Masuk dan hubungkan bucket R2
+
+1. Buka URL Worker. Masuk sebagai `admin` dengan `APP_PASSWORD` produksi.
+2. Di **R2 Object Storage**, pilih atau buat bucket. Buka **Manage API Tokens** dan buat token yang hanya berlaku untuk bucket tersebut. Pilih **Object Read only** untuk akses baca atau **Object Read & Write** untuk upload dan hapus. Salin `Account ID`, `Access Key ID`, dan `Secret Access Key`. [Panduan kredensial R2](https://developers.cloudflare.com/r2/api/tokens/)
+3. Di R2 Hub, klik **Hubungkan bucket**. Isi nama koneksi, `Account ID`, nama bucket, kedua key, dan jurisdiksi **Default**, **Uni Eropa**, atau **FedRAMP** sesuai bucket. Untuk token baca-tulis, unggah dan unduh satu file uji, lalu hapus file uji itu.
+4. Untuk memakai Storage Pool, hubungkan minimal dua bucket fisik, selesaikan pemindaian inventaris di **Storage Pool → Kelola S3**, lalu buat key pool.
+
+### Deploy otomatis dari Git
+
+Untuk deploy setiap kali `main` berubah, push proyek ke GitHub atau GitLab, lalu hubungkan repo di **Workers & Pages → Worker → Settings → Builds**. Pilih `main` sebagai branch produksi, `bun run build` sebagai perintah build, dan `bunx wrangler deploy` sebagai perintah deploy. Pastikan nama Worker sama dengan `name` di `wrangler.jsonc`. Siapkan database dan secret runtime pada Worker mengikuti langkah di atas, lalu terapkan migrasi baru sebelum push yang membutuhkannya. [Konfigurasi Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/)
+
+Tombol **Deploy to Cloudflare** memerlukan URL repo publik. Untuk membuat template satu klik yang lengkap, repo template juga perlu mengatur migrasi D1 pada perintah deploy. [Panduan tombol Deploy to Cloudflare](https://developers.cloudflare.com/workers/platform/deploy-buttons/)
+
+### Memindahkan data D1 ke Neon
+
+Gunakan database Neon kosong dan biarkan skrip impor membuat skemanya. Atur `DATABASE_URL` ke target Neon. Dengan konfigurasi masih menunjuk ke D1 sumber, terapkan semua migrasi D1, hentikan perubahan data, dan selesaikan sesi multipart, pemindaian, rekonsiliasi kuota, serta pengiriman webhook sebelum mengambil snapshot. Pastikan `sqlite3` terpasang dan simpan berkas snapshot di direktori privat di luar repo. [Dokumentasi ekspor D1](https://developers.cloudflare.com/workers/wrangler/commands/d1/#d1-export)
+
+```sh
+snapshot_dir="$(mktemp -d)"
+bunx wrangler d1 export DB --remote --compatibility sqlite3_cli_only --output "$snapshot_dir/snapshot.sql"
+sqlite3 -bail "$snapshot_dir/snapshot.sqlite" < "$snapshot_dir/snapshot.sql"
+bun scripts/migrate-d1-to-neon.mjs "$snapshot_dir/snapshot.sqlite"
+bun scripts/migrate-d1-to-neon.mjs "$snapshot_dir/snapshot.sqlite" --apply
+```
+
+Mode bawaan menampilkan hitungan tabel. `--apply` memakai `DATABASE_URL`, mengimpor dalam satu transaksi, dan memeriksa jumlah baris. Pertahankan `ENCRYPTION_KEY` agar kredensial lama tetap terbaca dan `SESSION_SECRET` jika sesi lama perlu tetap berlaku. Siapkan konfigurasi Neon dan deploy mengikuti langkah di atas. Pertahankan jeda penulisan sampai verifikasi selesai dan simpan D1 serta snapshot untuk pemulihan.
 
 ### Token opsional
 
+- `CLOUDFLARE_ANALYTICS_TOKEN` menampilkan metrik R2. Beri izin **Account Analytics Read** pada akun yang relevan.
 - `CLOUDFLARE_R2_POLICY_TOKEN` mengelola lifecycle dan retensi untuk akun R2 yang diberi izin. R2 Hub mengelola satu aturan hapus berdasarkan usia dan satu aturan kunci retensi berdasarkan usia. Editor memeriksa ulang versi sebelum menyimpan serta mempertahankan aturan lain. Hindari mengedit aturan yang sama dari dashboard Cloudflare saat menyimpan dari sini. [Lifecycle](https://developers.cloudflare.com/r2/buckets/object-lifecycles/) · [Bucket locks](https://developers.cloudflare.com/r2/buckets/bucket-locks/)
 - `R2_WEBHOOK_URL` dan `R2_WEBHOOK_SECRET` mengaktifkan pengiriman antrean dari halaman Anggota tim. Gunakan URL HTTPS dan secret minimal 32 karakter. Penerima memverifikasi HMAC-SHA256 atas `X-R2-Timestamp`, titik, dan body mentah, lalu membandingkan dengan `X-R2-Signature`. Gunakan `X-R2-Event-Id` untuk deduplikasi karena pengiriman dapat diulang.
 - Notifikasi dalam aplikasi dapat dikonfigurasi oleh admin. Penerima anggota hanya melihat notifikasi bucket yang dapat mereka akses. Audit administrasi hanya bisa dibuka admin.
