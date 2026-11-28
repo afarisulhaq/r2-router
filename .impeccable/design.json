@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-26T00:00:00+07:00",
+  "title": "Design System: R2 Hub",
+  "extensions": {
+    "shadows": [{ "name": "modal", "value": "0 24px 80px #4e3c3426", "purpose": "Memisahkan dialog dari halaman." }],
+    "motion": [{ "name": "control", "value": "background .18s, color .18s, transform .18s", "purpose": "Respons hover dan tekan pada tombol ikon; dimatikan untuk reduced motion." }],
+    "breakpoints": [{ "name": "compact-desktop", "value": "1080px" }, { "name": "mobile", "value": "760px" }, { "name": "small-mobile", "value": "420px" }]
+  },
+  "components": [
+    { "name": "Primary Icon Button", "kind": "button", "refersTo": "button-primary", "description": "Tindakan utama dengan label aksesibel.", "html": "<button class=\"ds-primary\" aria-label=\"Tambah bucket\" title=\"Tambah bucket\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\"><path d=\"M12 5v14M5 12h14\"/></svg></button>", "css": ".ds-primary{width:42px;height:42px;display:grid;place-items:center;border:0;border-radius:12px;background:#9f5446;color:#fffaf3;cursor:pointer}.ds-primary:hover{background:#854335}.ds-primary:focus-visible{outline:3px solid #9b4f52;outline-offset:4px}" },
+    { "name": "Ghost Icon Button", "kind": "button", "description": "Tindakan sekunder pada toolbar.", "html": "<button class=\"ds-ghost\" aria-label=\"Tutup\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\"><path d=\"m6 6 12 12M18 6 6 18\"/></svg></button>", "css": ".ds-ghost{width:42px;height:42px;display:grid;place-items:center;border:0;border-radius:12px;background:transparent;color:#8a7769;cursor:pointer}.ds-ghost:hover{background:#eee6da;color:#5c473a}.ds-ghost:focus-visible{outline:3px solid #9b4f52;outline-offset:4px}" },
+    { "name": "Connection Field", "kind": "input", "description": "Kolom pada modal koneksi.", "html": "<label class=\"ds-label\">Nama koneksi<input class=\"ds-input\" placeholder=\"Foto & kenangan\"></label>", "css": ".ds-label{display:grid;gap:7px;font:800 11px Nunito,sans-serif;color:#7b624e}.ds-input{min-height:44px;border:1px solid #af9980;border-radius:9px;background:#fffefa;padding:10px 12px;color:#5d4938;font:16px Nunito,sans-serif}.ds-input::placeholder{color:#7c644e}.ds-input:focus-visible{outline:3px solid #9b4f52;outline-offset:4px}" },
+    { "name": "Active Navigation", "kind": "nav", "description": "Halaman semua bucket pada sidebar.", "html": "<button class=\"ds-nav\">Semua bucket <span>3</span></button>", "css": ".ds-nav{display:flex;align-items:center;gap:30px;border:0;border-radius:12px;background:#eec5b5;color:#603f36;padding:13px 14px;font:800 14px Nunito,sans-serif;cursor:pointer}.ds-nav span{padding:1px 5px;border-radius:7px;background:#fff8ed9c;font-size:11px}.ds-nav:hover{filter:brightness(.98)}.ds-nav:focus-visible{outline:3px solid #9b4f52;outline-offset:4px}" },
+    { "name": "Bucket Card", "kind": "card", "description": "Kartu koneksi bucket berwarna peach.", "html": "<button class=\"ds-card\"><strong>Nama koneksi</strong><span>nama-bucket</span><small>Cloudflare R2 · Default</small></button>", "css": ".ds-card{min-width:220px;display:grid;gap:8px;text-align:left;padding:22px;border:1px solid #efdcca;border-radius:17px;background:#fcf2e9;color:#4a3e36;font:14px Nunito,sans-serif;cursor:pointer}.ds-card strong{font-size:16px;font-weight:800}.ds-card span{font-size:12px;color:#786050}.ds-card small{margin-top:24px;border-top:1px solid #efdcca;padding-top:14px;color:#9d5b3e}.ds-card:hover{border-color:#9d5b3e;transform:translateY(-4px)}.ds-card:focus-visible{outline:3px solid #9b4f52;outline-offset:4px}" }
+  ],
+  "narrative": {
+    "northStar": "Ruang kerja kreatif",
+    "overview": "Dashboard operasional yang hangat dan ceria. Sidebar menjadi tempat berpindah bucket, kartu berwarna membedakan koleksi, dan file explorer memberi ruang untuk nama file serta tindakan yang jelas.",
+    "keyCharacteristics": ["Warna kertas hangat dengan aksen terakota dan pastel lembut.", "Tipografi Nunito yang disimpan lokal.", "Ikon SVG dengan bobot garis konsisten dan label aksesibel."],
+    "rules": [],
+    "dos": ["Do gunakan label aksesibel untuk setiap tombol ikon.", "Do bedakan warna koleksi dari status koneksi."],
+    "donts": ["Don't tampilkan metrik atau fitur roadmap sebagai fitur aktif.", "Don't menambahkan navigasi yang belum punya tujuan atau perilaku."]
+  }
+}

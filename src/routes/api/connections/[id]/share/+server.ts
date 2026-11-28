@@ -1,0 +1,20 @@
+import { error, json } from '@sveltejs/kit';
+import { AwsClient } from 'aws4fetch';
+import { authorizeConnection } from '$lib/server/access';
+import { decrypt } from '$lib/server/security';
+import { validateKey } from '$lib/server/storage';
+import type { RequestHandler } from './$types';
+export const POST: RequestHandler = async event => {
+  const { settings, connection } = await authorizeConnection(event);
+  const input = await event.request.json() as { key: string; expires?: number };
+  validateKey(input.key);
+  const expires = input.expires ?? 900;
+  if (!Number.isInteger(expires) || expires < 60 || expires > 3600) throw error(400, 'Masa berlaku tautan harus 1–60 menit.');
+  const host = `${connection.account_id}${connection.jurisdiction ? '.' + connection.jurisdiction : ''}.r2.cloudflarestorage.com`;
+  const url = new URL(`https://${host}/${encodeURIComponent(connection.bucket)}/${input.key.split('/').map(encodeURIComponent).join('/')}`);
+  url.searchParams.set('X-Amz-Expires', String(expires));
+  url.searchParams.set('response-content-disposition', `attachment; filename*=UTF-8''${encodeURIComponent(input.key.split('/').pop() || 'download')}`);
+  const client = new AwsClient({ accessKeyId: await decrypt(connection.access_key_cipher, settings.ENCRYPTION_KEY), secretAccessKey: await decrypt(connection.secret_key_cipher, settings.ENCRYPTION_KEY), service: 's3', region: 'auto' });
+  const signed = await client.sign(url.toString(), { method: 'GET', aws: { signQuery: true } });
+  return json({ url: signed.url, expiresAt: new Date(Date.now() + expires * 1000).toISOString() }, { headers: { 'cache-control': 'no-store' } });
+};

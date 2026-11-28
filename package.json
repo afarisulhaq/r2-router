@@ -1,0 +1,42 @@
+{
+  "name": "r2-hub",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite dev",
+    "build": "vite build",
+    "preview": "vite preview",
+    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+    "deploy": "bun run build && wrangler deploy",
+    "test:multipart": "bun tests/multipart.mjs",
+    "test:team": "bun tests/team.mjs",
+    "test": "bun run test:multipart && bun run test:transfer && bun run test:team && bun run test:s3 && bun run test:quota && bun run test:operations && bun run test:pool && bun run test:rotation && bun run test:neon-migration",
+    "test:neon-migration": "bun tests/neon-migration.mjs",
+    "test:transfer": "bun tests/transfer.mjs",
+    "test:s3": "bun tests/s3.mjs",
+    "test:quota": "bun tests/quota.mjs",
+    "test:operations": "bun tests/operations.mjs",
+    "test:pool": "bun tests/pool-plan.mjs",
+    "test:rotation": "bun tests/rotation.mjs"
+  },
+  "dependencies": {
+    "@fontsource/nunito": "^5.3.0",
+    "@neondatabase/serverless": "^1.2.1",
+    "@sveltejs/adapter-cloudflare": "^7.0.0",
+    "@sveltejs/kit": "^2.0.0",
+    "aws4fetch": "^1.0.20",
+    "fast-xml-parser": "^5.12.1",
+    "svelte": "^5.0.0"
+  },
+  "devDependencies": {
+    "@aws-sdk/client-s3": "^3.1178.0",
+    "@cloudflare/workers-types": "^5.20261125.1",
+    "@electric-sql/pglite": "^0.6.0",
+    "@sveltejs/vite-plugin-svelte": "^5.0.0",
+    "svelte-check": "^4.0.0",
+    "typescript": "^5.0.0",
+    "vite": "^6.0.0",
+    "wrangler": "^4.0.0"
+  },
+  "packageManager": "bun@1.4.5"
+}

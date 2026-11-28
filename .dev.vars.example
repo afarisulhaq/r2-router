@@ -1,0 +1,9 @@
+APP_PASSWORD="replace-with-at-least-16-characters"
+SESSION_SECRET="replace-with-a-random-secret-at-least-32-characters"
+ENCRYPTION_KEY="replace-with-another-random-secret-at-least-32-characters"
+# DATABASE_URL="postgresql://user:password@host.neon.tech/dbname?sslmode=require"
+# Opsional: token Cloudflare dengan izin Account Analytics Read
+# CLOUDFLARE_ANALYTICS_TOKEN=
+# CLOUDFLARE_R2_POLICY_TOKEN=
+# R2_WEBHOOK_URL=
+# R2_WEBHOOK_SECRET=
