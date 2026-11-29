@@ -10,7 +10,7 @@
       "binding": "DB",
       "database_name": "r2-hub",
       "database_id": "REPLACE_WITH_DATABASE_ID",
-      "migrations_dir": "migrations",
+      "migrations_dir": "drizzle/migrations/sqlite",
     },
   ],
 }

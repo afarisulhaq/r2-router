@@ -1,6 +1,6 @@
 # R2 Hub
 
-Aplikasi SvelteKit untuk Cloudflare Workers dengan Neon atau D1 selama transisi. Satu deployment menyediakan satu workspace tim, dengan beberapa koneksi R2, anggota, dan izin per bucket.
+Aplikasi SvelteKit untuk Cloudflare Workers dengan Cloudflare D1 atau Neon PostgreSQL. Satu deployment menyediakan satu workspace tim, dengan beberapa koneksi R2, anggota, dan izin per bucket.
 
 [Menjalankan lokal](#menjalankan-lokal) · [Deploy ke Cloudflare Workers](#deploy-ke-cloudflare-workers)
 
@@ -13,10 +13,10 @@ bun install --frozen-lockfile
 cp -n .env.example .env
 ```
 
-Isi `.env` dengan nilai lokal sesuai [daftar secret Worker](#3-siapkan-secret-worker). Untuk memakai D1 lokal, pastikan `DATABASE_URL` tidak diatur atau tetap dikomentari di `.env`. Wrangler menyimpan data lokal di `.wrangler/state`.
+Isi `.env` dengan nilai lokal sesuai [daftar secret Worker](#3-siapkan-secret-worker). Untuk memakai D1 lokal, pastikan `DATABASE_URL` tidak diatur atau tetap dikomentari di `.env`. Wrangler menyimpan data lokal di `.wrangler/state`. Jika state lokal berasal dari versi lama, pastikan semua migration lama sudah selesai lalu jalankan `bun run db:adopt:d1` satu kali sebelum `bun run db:migrate:d1`.
 
 ```sh
-bunx wrangler d1 migrations apply DB --local
+bun run db:migrate:d1
 bun run build
 bun run preview
 ```
@@ -147,24 +147,30 @@ Untuk instalasi baru, pilih **D1** agar database dan Worker dikelola di Cloudfla
 bunx wrangler d1 create r2-hub
 ```
 
-Jika database sudah ada, gunakan `bunx wrangler d1 list` untuk menemukan ID-nya. Di `wrangler.jsonc`, ganti `REPLACE_WITH_DATABASE_ID` dengan UUID database tujuan. Pertahankan `binding` bernama `DB` dan `migrations_dir` bernilai `migrations`. Sesuaikan `database_name` jika nama database berbeda.
+Jika database sudah ada, gunakan `bunx wrangler d1 list` untuk menemukan ID-nya. Di `wrangler.jsonc`, ganti `REPLACE_WITH_DATABASE_ID` dengan UUID database tujuan. Pertahankan binding `DB`; `migrations_dir` sudah diarahkan ke `drizzle/migrations/sqlite` dan jangan diganti ke folder lain.
+
+Untuk database D1 baru yang masih kosong, langsung terapkan migration Drizzle:
 
 ```sh
 bunx wrangler d1 migrations apply DB --remote
 bunx wrangler d1 migrations list DB --remote
 ```
 
-Pastikan tidak ada migrasi tertunda. Jalankan `migrations apply` lagi sebelum deploy versi yang menambah migrasi. [Dokumentasi migrasi D1](https://developers.cloudflare.com/d1/reference/migrations/)
+Untuk database D1 lama, selesaikan seluruh migrasi versi lama terlebih dahulu (termasuk perubahan terakhir index `storage_pools_team`) sebelum deploy cutover ini. Setelah schema cocok, jalankan `bun run db:adopt:d1:remote`, lalu perintah `migrations apply` di atas. Script adopsi hanya memvalidasi schema dan menandai baseline Drizzle; tidak mengubah tabel atau data. Jangan jalankan adopsi pada database baru yang kosong.
 
-#### Opsi B — Neon untuk instalasi baru
+Pastikan tidak ada migration Drizzle tertunda. Jalankan `migrations apply` lagi sebelum deploy versi yang menambah migration. Wrangler hanya menjadi executor/ledger D1; seluruh file migration dihasilkan dan dikelola Drizzle. [Dokumentasi migrasi D1](https://developers.cloudflare.com/d1/reference/migrations/)
 
-Buat database Postgres kosong di Neon. Dari panel **Connect**, salin connection string untuk database dan role tujuan. Atur variabel lingkungan `DATABASE_URL` di terminal secara privat. Gunakan `psql` untuk menerapkan skema awal. [Panduan koneksi Neon](https://neon.com/docs/connect/connect-from-any-app)
+#### Opsi B — Neon
+
+Buat database Postgres kosong di Neon. Dari panel **Connect**, salin connection string untuk database dan role tujuan. Atur `DATABASE_URL` di environment secara privat. Terapkan schema awal melalui Drizzle Kit. Untuk database Neon lama, pastikan seluruh migration dan perpindahan data dari versi sebelumnya sudah selesai, lalu adopsi baseline Drizzle.
 
 ```sh
-cat migrations/neon/*.sql | psql "${DATABASE_URL:?Atur DATABASE_URL terlebih dahulu}" -X -v ON_ERROR_STOP=1 --single-transaction -f -
+bun run db:migrate:neon
 ```
 
-Hapus properti `d1_databases` dan koma setelah properti `assets` di `wrangler.jsonc` untuk deployment khusus Neon. Tambahkan `DATABASE_URL` ke secret Worker. Untuk pembaruan berikutnya, terapkan hanya file SQL baru yang belum terpasang, sesuai urutan nama file.
+Untuk database Neon yang sudah berisi data dari instalasi sebelumnya, jalankan `bun run db:adopt:neon` lalu `bun run db:migrate:neon`. Adopsi memeriksa tabel, kolom, dan index sebelum mencatat baseline. Jangan gunakan perintah adopsi untuk database kosong.
+
+Hapus properti `d1_databases` dan koma setelah properti `assets` di `wrangler.jsonc` untuk deployment khusus Neon. Tambahkan `DATABASE_URL` ke secret Worker. Semua migration selanjutnya dibuat dengan `bun run db:generate:neon` dan diterapkan dengan `bun run db:migrate:neon`.
 
 ### 3. Siapkan secret Worker
 
@@ -202,7 +208,7 @@ Setiap bucket dimiliki satu **team** (`connections.team_id`). Akses bucket hanya
 - **Owner** tim punya akses penuh ke semua bucket tim: menambah, menghapus, dan mengubah batas bucket, kuota, aturan lifecycle/retensi, serta melihat dan mencabut semua kunci S3 bucket itu. **Member** hanya mendapat izin `read` atau `write` per bucket yang diberikan owner (dialog "Atur akses bucket" di halaman Member), dan hanya melihat serta mencabut kunci S3 miliknya sendiri.
 - Owner mengundang orang lain lewat email dari halaman Member. Email yang sudah punya akun langsung ditambahkan; email baru dibuatkan akun tanpa kata sandi (masuk lewat Google dengan email yang sama). Owner juga dapat menjadikan anggota lain owner, mengeluarkan anggota, dan mengganti nama tim. Tim harus selalu punya minimal satu owner. Mengeluarkan atau mempromosikan anggota menghapus baris izin lamanya. Tim yang masih memiliki bucket tidak bisa dihapus (409).
 - Bucket yang sama tidak pernah digabung izinnya antar tim, karena tiap bucket milik tepat satu tim. Mengeluarkan seseorang dari tim langsung mencabut aksesnya, termasuk untuk gateway S3 dan notifikasi.
-- Migrasi `0018_team_ownership` (D1), `0008_team_ownership` (Neon), dan `0005_team_ownership` (Drizzle) memindahkan bucket lama ke tim pribadi admin tertua. Orang yang dulu punya akses menjadi member tim itu dengan izin yang sama (izin tertinggi menang), dan admin lain menjadi member dengan izin `write` agar tidak kehilangan akses. Jika tidak ada admin, bucket belum punya pemilik.
+- Baseline Drizzle merepresentasikan schema akhir dan model akses tim saat ini. Perpindahan data dari model akses lama harus sudah diselesaikan oleh seluruh migration pada versi sebelumnya sebelum baseline diadopsi. Bucket lama dipindahkan ke tim pribadi admin tertua; orang yang dulu punya akses menjadi member dengan izin yang sama (izin tertinggi menang), dan admin lain menjadi member dengan izin `write` agar tidak kehilangan akses. Jika tidak ada admin, bucket belum punya pemilik.
 
 Login Google bersifat opsional dan hanya untuk email yang **sudah terdaftar**; tidak ada pendaftaran otomatis. Cara mengaktifkan:
 

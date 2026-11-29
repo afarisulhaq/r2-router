@@ -15,7 +15,7 @@ type Counts = Record<TableName, number>;
 type SnapshotRow = Record<string, string | number | bigint | null>;
 
 export async function readNeonSchema() {
-  const directory = new URL('../migrations/neon/', import.meta.url);
+  const directory = new URL('../drizzle/migrations/postgres/', import.meta.url);
   const files = (await readdir(directory)).filter(name => name.endsWith('.sql')).sort();
   return (await Promise.all(files.map(name => readFile(new URL(name, directory), 'utf8')))).join('\n');
 }
@@ -26,8 +26,8 @@ export async function migrateD1Snapshot(file: string, apply?: (counts: Counts, r
   try {
     sqlite.exec('BEGIN');
     const available = new Set(sqlite.query<{ name: string }, []>("SELECT name FROM sqlite_master WHERE type = 'table'").all().map(table => table.name));
-    if (!available.has('teams')) throw new Error('Snapshot D1 belum memakai tim (migrasi 0017_teams). Jalankan db:migrate:d1 pada D1 sumber sebelum mengambil snapshot.');
-    if (!available.has('team_member_access')) throw new Error('Snapshot D1 belum memakai kepemilikan bucket oleh tim (migrasi 0018_team_ownership). Jalankan db:migrate:d1 pada D1 sumber sebelum mengambil snapshot.');
+    if (!available.has('teams')) throw new Error('Snapshot D1 belum memakai schema Drizzle tim yang terbaru. Jalankan seluruh migration Drizzle pada D1 sumber sebelum mengambil snapshot.');
+    if (!available.has('team_member_access')) throw new Error('Snapshot D1 belum memakai schema Drizzle kepemilikan bucket terbaru. Jalankan seluruh migration Drizzle pada D1 sumber sebelum mengambil snapshot.');
     const present = (table: TableName) => available.has(table) || !table.startsWith('storage_pool');
     const counts = Object.fromEntries(tables.map(table => [table, present(table) ? Number((sqlite.query(`SELECT COUNT(*) AS total FROM "${table}"`).get() as { total: number }).total) : 0])) as Counts;
     const scans = sqlite.query('SELECT COUNT(*) AS total FROM quota_state WHERE scan_id IS NOT NULL').get() as { total: number };

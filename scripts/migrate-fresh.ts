@@ -88,7 +88,7 @@ async function migrateD1Fresh() {
   await resetD1Local();
   run(
     ['bun', 'x', 'wrangler', 'd1', 'migrations', 'apply', 'r2-hub', '--local'],
-    'D1 local migrations',
+    'D1 local Drizzle migrations',
   );
   await seedSystem('d1');
   console.log('D1 local fresh migration completed.');

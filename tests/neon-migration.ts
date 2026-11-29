@@ -7,8 +7,8 @@ import { migrateD1Snapshot, importD1IntoPostgres, readNeonSchema, type Transacti
 const file = `/tmp/r2-neon-migration-${crypto.randomUUID()}.sqlite`;
 const sqlite = new Database(file);
 sqlite.exec('PRAGMA foreign_keys = ON');
-for (const name of (await import('node:fs')).readdirSync('migrations').filter(name => name.endsWith('.sql')).sort()) {
-  sqlite.exec(await readFile(`migrations/${name}`, 'utf8'));
+for (const name of (await import('node:fs')).readdirSync('drizzle/migrations/sqlite').filter(name => name.endsWith('.sql')).sort()) {
+  sqlite.exec(await readFile(`drizzle/migrations/sqlite/${name}`, 'utf8'));
 }
 sqlite.query('INSERT INTO connections (id,name,account_id,bucket,jurisdiction,access_key_cipher,secret_key_cipher,created_at) VALUES (?,?,?,?,?,?,?,?)')
   .run('snapshot-bucket', 'Snapshot', 'a'.repeat(32), 'physical', '', 'encrypted-access', 'encrypted-secret', '2026-01-01T00:00:00Z');

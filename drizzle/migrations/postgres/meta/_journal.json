@@ -8,6 +8,13 @@
       "when": 1795965322588,
       "tag": "0000_burly_pandemic",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795965655817,
+      "tag": "0001_quota_alias_guard",
+      "breakpoints": true
     }
   ]
 }
