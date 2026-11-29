@@ -55,6 +55,21 @@ try {
   let [quota] = await db.select().from(schema.quotaState);
   assert.equal(Number(quota.bytes), 5);
   assert.equal(quota.objects, 1);
+  await db.update(schema.connections).set({ quotaBytes: 11, quotaObjects: 1 }).where(eq(schema.connections.id, connectionId));
+  await assert.rejects(
+    () => invoke('PUT', 'virtual-pool/report.txt', '', 'replace'),
+    cause => errorStatus(cause) === 409
+  );
+  assert.equal((await db.select().from(schema.storagePoolObjects).where(eq(schema.storagePoolObjects.objectKey, 'report.txt')))[0].sizeBytes, 5);
+  const overwritten = await invoke('PUT', 'virtual-pool/report.txt', '?overwrite=1', 'hello world');
+  assert.equal(overwritten.status, 200);
+  [location] = await db.select().from(schema.storagePoolObjects).where(eq(schema.storagePoolObjects.objectKey, 'report.txt'));
+  assert.equal(location.state, 'ready');
+  assert.equal(location.sizeBytes, 11);
+  [quota] = await db.select().from(schema.quotaState);
+  assert.equal(Number(quota.bytes), 11);
+  assert.equal(quota.objects, 1);
+  await db.update(schema.connections).set({ quotaBytes: 0, quotaObjects: 0 }).where(eq(schema.connections.id, connectionId));
   const listing = await invoke('GET', 'virtual-pool', '?list-type=2&prefix=report');
   assert.ok((await listing.text()).includes('report.txt'));
   const fetched = await invoke('GET', 'virtual-pool/report.txt');

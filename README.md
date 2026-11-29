@@ -234,7 +234,7 @@ bun run deploy --secrets-file "$HOME/r2-hub-secrets.json"
 
 1. Buka URL Worker dan masuk dengan akun admin hasil seed.
 2. Di Cloudflare, buat **API Token** dengan izin **Workers R2 Storage: Edit** untuk akun yang akan ditambahkan, lalu salin `Account ID` dan token-nya. [Panduan token API](https://developers.cloudflare.com/fundamentals/api/get-started/create-token/)
-3. Di R2 Hub, buka **R2 Account Pool → Add Account**. Isi nama koneksi (opsional), `Account ID`, token, dan jurisdiksi **Default**, **EU**, atau **FedRAMP**. Aplikasi membuat satu bucket fisik `r2hub-xxxxxxxxxx` di akun itu, lalu menurunkan kredensial S3-nya dari token (Access Key ID = ID token, Secret = SHA-256 nilai token). Token tidak disimpan; hanya kredensial turunannya yang disimpan terenkripsi. Jurisdiksi tidak bisa diubah setelah bucket dibuat.
+3. Di R2 Hub, buka R2 Account Pool → Add Account. Isi nama koneksi (opsional), Account ID, dan API token. R2 Hub menampilkan bucket yang sudah ada di seluruh jurisdiction yang didukung; pilih bucket untuk dihubungkan atau pilih Buat bucket baru. Jika belum ada bucket, R2 Hub langsung membuat bucket r2hub-xxxxxxxxxx memakai jurisdiction yang dipilih. Token tidak disimpan; hanya kredensial turunannya yang disimpan terenkripsi. Jurisdiction bucket yang sudah dibuat tidak bisa diubah.
 4. Untuk memakai Storage Pool, tambahkan minimal dua account, selesaikan pemindaian inventaris di **Storage Pool → Kelola S3**, lalu buat key pool.
 
 ### Deploy otomatis dari Git

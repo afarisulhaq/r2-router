@@ -8,13 +8,32 @@ export function rethrowQuotaAlias(cause: unknown): never {
   throw cause;
 }
 export function quotaEnabled(connection: QuotaConnection) { return Boolean(connection.quota_bytes || connection.quota_objects || connection.quota_daily_writes); }
-async function reserve(database: QuotaDatabase, connectionId: string, key: string, bytes: number | null) {
+async function reserve(database: QuotaDatabase, connectionId: string, key: string, bytes: number | null, replaceExisting = false) {
   const { drizzle: db, schema } = database;
-  const { connections, quotaState, quotaReservations, quotaDaily } = schema;
+  const { connections, quotaState, quotaInventory, quotaReservations, quotaDaily } = schema;
   const id = crypto.randomUUID(), createdAt = new Date().toISOString(), day = createdAt.slice(0, 10);
-  const pendingBytes = bytes ?? 0, pendingObjects = bytes === null ? 0 : 1;
+  const existingBytes = sql<number>`coalesce((SELECT ${quotaInventory.bytes} FROM ${quotaInventory}
+    WHERE ${quotaInventory.connectionId} = ${connections.id}
+      AND ${quotaInventory.generation} = ${quotaState.generation}
+      AND ${quotaInventory.objectKey} = ${key}), 0)`;
+  const existingObject = sql`EXISTS (SELECT 1 FROM ${quotaInventory}
+    WHERE ${quotaInventory.connectionId} = ${connections.id}
+      AND ${quotaInventory.generation} = ${quotaState.generation}
+      AND ${quotaInventory.objectKey} = ${key})`;
+  const pendingBytes = replaceExisting && bytes !== null
+    ? sql<number>`CASE WHEN ${bytes} > (${existingBytes}) THEN ${bytes} - (${existingBytes}) ELSE 0 END`
+    : bytes ?? 0;
+  const pendingObjects = bytes === null ? 0 : 1;
+  const pendingNewObjects = replaceExisting
+    ? sql<number>`CASE WHEN ${existingObject} THEN 0 ELSE 1 END`
+    : pendingObjects;
   const reservedBytes = db.select({ value: sql<number>`coalesce(sum(${quotaReservations.bytes}), 0)` }).from(quotaReservations).where(eq(quotaReservations.connectionId, connections.id));
-  const reservedObjects = db.select({ value: sql<number>`coalesce(sum(${quotaReservations.objects}), 0)` }).from(quotaReservations).where(eq(quotaReservations.connectionId, connections.id));
+  const reservedObjects = db.select({ value: sql<number>`coalesce(sum(${quotaReservations.objects}), 0)` }).from(quotaReservations).where(and(
+    eq(quotaReservations.connectionId, connections.id),
+    sql`NOT EXISTS (SELECT 1 FROM ${quotaInventory} WHERE ${quotaInventory.connectionId} = ${connections.id}
+      AND ${quotaInventory.generation} = ${quotaState.generation}
+      AND ${quotaInventory.objectKey} = ${quotaReservations.objectKey})`
+  ));
   const reservedDaily = db.select({ value: sql<number>`count(*)` }).from(quotaReservations).where(and(eq(quotaReservations.connectionId, connections.id), eq(quotaReservations.objects, 1), sql`substr(${quotaReservations.createdAt}, 1, 10) = ${day}`));
   const dailyWrites = db.select({ value: sql<number>`coalesce(max(${quotaDaily.writes}), 0)` }).from(quotaDaily).where(and(eq(quotaDaily.connectionId, connections.id), eq(quotaDaily.day, day)));
   const eligible = db.select({
@@ -26,7 +45,7 @@ async function reserve(database: QuotaDatabase, connectionId: string, key: strin
       (${connections.quotaBytes} = 0 AND ${connections.quotaObjects} = 0 AND ${connections.quotaDailyWrites} = 0)
       OR (${quotaState.generation} IS NOT NULL AND ${quotaState.dirty} = 0
         AND (${pendingObjects} = 0 OR ${connections.quotaBytes} = 0 OR ${quotaState.bytes} + ${pendingBytes} + (${reservedBytes}) <= ${connections.quotaBytes})
-        AND (${pendingObjects} = 0 OR ${connections.quotaObjects} = 0 OR ${quotaState.objects} + 1 + (${reservedObjects}) <= ${connections.quotaObjects})
+        AND (${pendingObjects} = 0 OR ${connections.quotaObjects} = 0 OR ${quotaState.objects} + ${pendingNewObjects} + (${reservedObjects}) <= ${connections.quotaObjects})
         AND (${connections.quotaDailyWrites} = 0 OR ${pendingObjects} = 0 OR (${dailyWrites}) + (${reservedDaily}) < ${connections.quotaDailyWrites}))
     )`
   ));
@@ -76,8 +95,8 @@ async function commit(database: QuotaDatabase, connectionId: string, key: string
   ];
   await db.batch([...changes, db.delete(quotaReservations).where(eq(quotaReservations.id, reservation.id)), ...additional]);
 }
-export async function withQuotaMutation<T>(database: QuotaDatabase, connectionId: string, key: string, bytes: number | null, perform: () => Promise<{ value: T; stored: boolean; uncertain?: boolean }>, additionalCommit?: () => any[]): Promise<T> {
-  const reservation = await reserve(database, connectionId, key, bytes);
+export async function withQuotaMutation<T>(database: QuotaDatabase, connectionId: string, key: string, bytes: number | null, perform: () => Promise<{ value: T; stored: boolean; uncertain?: boolean }>, additionalCommit?: () => any[], replaceExisting = false): Promise<T> {
+  const reservation = await reserve(database, connectionId, key, bytes, replaceExisting);
   const { drizzle: db, schema } = database;
   const release = db.delete(schema.quotaReservations).where(eq(schema.quotaReservations.id, reservation.id));
   const invalidate = () => db.batch([

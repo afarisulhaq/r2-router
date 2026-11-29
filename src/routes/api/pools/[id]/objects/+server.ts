@@ -22,11 +22,14 @@ async function serve(event: RequestEvent, write: boolean) {
   const { settings, pool, permission } = await authorizePool(event);
   const key = event.url.searchParams.get('key');
   validateKey(key);
+  const overwrite = event.url.searchParams.get('overwrite');
+  if (overwrite !== null && overwrite !== '1') throw error(400, 'Parameter overwrite tidak valid.');
   if (write) {
     if (permission !== 'write') throw error(403, messages[403]);
     if (!(await poolInventoryState(settings, pool.id)).ready) throw error(409, 'Inventaris bucket belum selesai dipindai. Selesaikan pemindaian dulu.');
   }
   const url = new URL(`/s3/${encodeURIComponent(pool.name)}/${key.split('/').map(encodeURIComponent).join('/')}`, event.url.origin);
+  if (overwrite === '1') url.searchParams.set('overwrite', '1');
   try {
     const response = await servePoolS3({ url, request: event.request } as unknown as RequestEvent, settings, settings.ENCRYPTION_KEY,
       { pool_id: pool.id, permission }, 'UNSIGNED-PAYLOAD');
@@ -34,6 +37,7 @@ async function serve(event: RequestEvent, write: boolean) {
     if (response.status === 404) throw error(404, messages[404]);
     return response;
   } catch (cause) {
+    if (isHttpError(cause) && cause.body.message === 'FILE_EXISTS') throw error(409, 'FILE_EXISTS');
     if (isHttpError(cause) && messages[cause.status] && !/\s/.test(cause.body.message)) throw error(cause.status, messages[cause.status]);
     throw cause;
   }

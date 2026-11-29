@@ -6,7 +6,7 @@ import { rethrowQuotaAlias } from '$lib/server/quota';
 import { activeTeamIdFor } from '$lib/server/active-team';
 import { userConnectionAccess } from '$lib/server/teams';
 import { r2Request } from '$lib/server/r2';
-import { JURISDICTIONS, provisionBucket, removeBucket } from '$lib/server/cloudflare';
+import { JURISDICTIONS, listBuckets, deriveS3Credentials, provisionBucket, removeBucket } from '$lib/server/cloudflare';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = async event => {
@@ -48,16 +48,25 @@ export const POST: RequestHandler = async event => {
   const user = await requireAuth(event);
   const settings = env(event), db = settings.drizzle;
   const { connections, administrativeAudit } = settings.schema;
-  const input = await event.request.json() as { teamId?: string; name?: string; accountId: string; bucket?: string; jurisdiction?: string; accessKeyId?: string; secretAccessKey?: string; apiToken?: string };
+  const input = await event.request.json() as { action?: string; teamId?: string; name?: string; accountId: string; bucket?: string; jurisdiction?: string; accessKeyId?: string; secretAccessKey?: string; apiToken?: string };
   const teamId = await ownedTeam(event, settings, user, input.teamId);
-  if (typeof input.apiToken === 'string') return createFromToken(user, teamId, settings, input as { name?: string; accountId: string; jurisdiction?: string; apiToken: string });
+  if (input.action === 'discover') {
+    if (typeof input.accountId !== 'string' || !/^[a-f0-9]{32}$/i.test(input.accountId.trim()) || typeof input.apiToken !== 'string' || !input.apiToken.trim() || input.apiToken.length > 512) throw error(400, 'Account ID harus 32 karakter heksadesimal dan API Token wajib diisi.');
+    const accountId = input.accountId.trim().toLowerCase();
+    const buckets = await listBuckets(accountId, input.apiToken.trim());
+    const connected = await db.select({ bucket: connections.bucket, jurisdiction: connections.jurisdiction }).from(connections)
+      .where(and(eq(connections.teamId, teamId), eq(connections.accountId, accountId)));
+    const connectedSet = new Set(connected.map((row: { bucket: string; jurisdiction: string }) => row.bucket + '\u0000' + row.jurisdiction));
+    return json({ buckets: buckets.map(bucket => ({ ...bucket, connected: connectedSet.has(bucket.name + '\u0000' + bucket.jurisdiction) })) });
+  }
+  if (typeof input.apiToken === 'string') return createFromToken(user, teamId, settings, input as { name?: string; accountId: string; bucket?: string; jurisdiction?: string; apiToken: string });
   // Jalur lama: sambungkan bucket yang sudah ada dengan kredensial S3 R2.
   const { accountId } = input;
   const [bucket, accessKeyId, secretAccessKey] = [input.bucket, input.accessKeyId, input.secretAccessKey] as string[];
   // Nama opsional (default: nama bucket). Jurisdiction yang tidak dikirim dideteksi otomatis.
   const name = typeof input.name === 'string' && input.name.trim() ? input.name : bucket;
   const candidates = input.jurisdiction === undefined ? ['', 'eu', 'fedramp'] : [input.jurisdiction];
-  if (![name, accountId, bucket, accessKeyId, secretAccessKey].every(x => typeof x === 'string' && x.trim()) || !/^[a-f0-9]{32}$/i.test(accountId) || !/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/.test(bucket) || !candidates.every(j => ['', 'eu', 'fedramp'].includes(j))) throw error(400, 'Data koneksi tidak valid.');
+  if (![name, accountId, bucket, accessKeyId, secretAccessKey].every(x => typeof x === 'string' && x.trim()) || !/^[a-f0-9]{32}$/i.test(accountId) || !/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/.test(bucket) || !candidates.every(j => (JURISDICTIONS as readonly string[]).includes(j))) throw error(400, 'Data koneksi tidak valid.');
   const base = {
     id: crypto.randomUUID(), teamId, name: name.trim().slice(0, 100), accountId: accountId.toLowerCase(), bucket,
     accessKeyCipher: await encrypt(accessKeyId, settings.ENCRYPTION_KEY), secretKeyCipher: await encrypt(secretAccessKey, settings.ENCRYPTION_KEY), createdAt: new Date().toISOString()
@@ -86,26 +95,35 @@ async function createFromToken(
   user: Awaited<ReturnType<typeof requireAuth>>,
   teamId: string,
   settings: ReturnType<typeof env>,
-  input: { name?: string; accountId: string; jurisdiction?: string; apiToken: string }
+  input: { name?: string; accountId: string; bucket?: string; jurisdiction?: string; apiToken: string }
 ) {
   const db = settings.drizzle;
   const { connections, administrativeAudit } = settings.schema;
   const { accountId, apiToken } = input;
   const jurisdiction = input.jurisdiction ?? '';
-  if (typeof accountId !== 'string' || !/^[a-f0-9]{32}$/i.test(accountId) || !apiToken.trim() || apiToken.length > 512 || !(JURISDICTIONS as readonly string[]).includes(jurisdiction)) throw error(400, 'Data koneksi tidak valid.');
-  const account = accountId.toLowerCase();
+  if (typeof accountId !== 'string' || !/^[a-f0-9]{32}$/i.test(accountId.trim()) || !apiToken.trim() || apiToken.length > 512 || !(JURISDICTIONS as readonly string[]).includes(jurisdiction)) throw error(400, 'Account ID harus 32 karakter heksadesimal dan API Token wajib diisi.');
+  const account = accountId.trim().toLowerCase();
   const token = apiToken.trim();
 
-  const provisioned = await provisionBucket(account, token, jurisdiction);
+  const selectedBucket = typeof input.bucket === 'string' ? input.bucket.trim() : '';
+  if (selectedBucket && !/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/.test(selectedBucket)) throw error(400, 'Nama bucket tidak valid.');
+  const existing = selectedBucket.length > 0;
+  const duplicate = existing ? await db.select({ id: connections.id }).from(connections)
+    .where(and(eq(connections.teamId, teamId), eq(connections.accountId, account), eq(connections.bucket, selectedBucket), eq(connections.jurisdiction, jurisdiction))).limit(1) : [];
+  if (duplicate.length) throw error(409, 'Bucket ini sudah terhubung ke team.');
+  const credentials = existing
+    ? await deriveS3Credentials(account, token)
+    : await provisionBucket(account, token, jurisdiction);
+  const bucket = existing ? selectedBucket : (credentials as Awaited<ReturnType<typeof provisionBucket>>).bucket;
   const row = {
     id: crypto.randomUUID(), teamId,
-    name: (typeof input.name === 'string' && input.name.trim() ? input.name.trim() : provisioned.bucket).slice(0, 100),
-    accountId: account, bucket: provisioned.bucket, jurisdiction,
-    accessKeyCipher: await encrypt(provisioned.accessKeyId, settings.ENCRYPTION_KEY),
-    secretKeyCipher: await encrypt(provisioned.secretAccessKey, settings.ENCRYPTION_KEY),
+    name: (typeof input.name === 'string' && input.name.trim() ? input.name.trim() : bucket).slice(0, 100),
+    accountId: account, bucket, jurisdiction,
+    accessKeyCipher: await encrypt(credentials.accessKeyId, settings.ENCRYPTION_KEY),
+    secretKeyCipher: await encrypt(credentials.secretAccessKey, settings.ENCRYPTION_KEY),
     createdAt: new Date().toISOString()
   };
-  const cleanup = () => removeBucket(account, token, row.bucket, jurisdiction);
+  const cleanup = () => existing ? Promise.resolve() : removeBucket(account, token, row.bucket, jurisdiction);
 
   // Kredensial S3 baru kadang butuh beberapa detik sebelum diterima R2, jadi coba ulang sebentar.
   let healthy = false;
@@ -117,7 +135,7 @@ async function createFromToken(
       await response.body?.cancel();
     } catch { /* coba lagi */ }
   }
-  if (!healthy) { await cleanup(); throw error(502, 'Bucket dibuat, tetapi R2 belum menerima kredensialnya. Coba lagi.'); }
+  if (!healthy) { await cleanup(); throw error(502, existing ? 'Bucket yang dipilih tidak dapat diakses menggunakan token ini. Periksa jurisdiction dan izin token.' : 'Bucket dibuat, tetapi R2 belum menerima kredensialnya. Coba lagi.'); }
 
   try {
     await db.batch([

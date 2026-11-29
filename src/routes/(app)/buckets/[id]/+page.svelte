@@ -47,6 +47,31 @@
   // --- Upload (satu permintaan per file, maksimal 16 MiB) ---
   let picker = $state<HTMLInputElement>();
   let uploading = $state('');
+  let overwriteOpen = $state(false);
+  let overwriteFile = $state<File | null>(null);
+  let overwriteResolve: ((confirmed: boolean) => void) | undefined;
+
+  function askOverwrite(file: File): Promise<boolean> {
+    overwriteFile = file;
+    overwriteOpen = true;
+    return new Promise((resolve) => { overwriteResolve = resolve; });
+  }
+
+  function resolveOverwrite(confirmed: boolean) {
+    overwriteOpen = false;
+    overwriteResolve?.(confirmed);
+    overwriteResolve = undefined;
+    overwriteFile = null;
+  }
+
+  // Menutup dialog lewat Esc atau backdrop dianggap sebagai batal.
+  $effect(() => {
+    if (!overwriteOpen && overwriteResolve) {
+      overwriteResolve(false);
+      overwriteResolve = undefined;
+      overwriteFile = null;
+    }
+  });
 
   async function upload(event: Event) {
     const input = event.currentTarget as HTMLInputElement;
@@ -60,11 +85,24 @@
       }
       uploading = `Mengunggah ${file.name} (${done + 1}/${files.length})…`;
       try {
-        const response = await fetch(`/api/pools/${data.pool.id}/objects?${new URLSearchParams({ key: data.prefix + file.name })}`, {
+        const uploadFile = (overwrite = false) => fetch(`/api/pools/${data.pool.id}/objects?${new URLSearchParams({
+          key: data.prefix + file.name,
+          ...(overwrite ? { overwrite: '1' } : {})
+        })}`, {
           method: 'PUT',
           body: file,
           headers: { 'content-type': file.type || 'application/octet-stream' }
         });
+        let response = await uploadFile();
+        if (response.status === 409) {
+          const message = await failure(response, 'Upload gagal.');
+          if (message === 'FILE_EXISTS') {
+            if (!(await askOverwrite(file))) continue;
+            response = await uploadFile(true);
+          } else {
+            throw new Error(message);
+          }
+        }
         if (!response.ok) throw new Error(await failure(response, 'Upload gagal.'));
         done++;
       } catch (cause) {
@@ -235,6 +273,19 @@
     </div>
   {/if}
 </div>
+
+<Dialog bind:open={overwriteOpen} title="File sudah ada">
+  <div class="space-y-4">
+    <p class="text-xs text-zinc-300 leading-relaxed">
+      File <span class="font-mono text-zinc-100 break-all">{overwriteFile?.name}</span> sudah ada di bucket ini.
+      Apakah kamu ingin menimpa file yang lama?
+    </p>
+    <div class="pt-2 flex items-center justify-end gap-2">
+      <Button variant="secondary" onclick={() => resolveOverwrite(false)}>Batal</Button>
+      <Button class="bg-orange-500! hover:bg-orange-400! text-white!" onclick={() => resolveOverwrite(true)}>Timpa file</Button>
+    </div>
+  </div>
+</Dialog>
 
 <Dialog bind:open={deleteOpen} title="Hapus file">
   <div class="space-y-4">

@@ -13,7 +13,7 @@ const secret = 'pool-routes-drizzle-session-secret-long-enough';
 
 try {
   const { encrypt, sessionToken } = await loadModule<typeof import('../src/lib/server/security.ts')>(vite, '/src/lib/server/security.ts');
-  const page = await loadPage<{ connections: unknown[]; available: unknown[]; pools: unknown[]; members: unknown[] }>(vite, '/src/routes/(app)/pools/+page.server.ts');
+  const page = await loadPage<{ connections: { id: string; bucket: string; accountId: string }[] }>(vite, '/src/routes/(app)/pools/+page.server.ts');
   const connectionRoute = await loadRoute(vite, '/src/routes/api/connections/[id]/+server.ts');
   const token = await sessionToken(secret, await ensureTestAdmin(database));
   const fixtures = [
@@ -39,9 +39,10 @@ try {
     request: new Request(url, { method, ...(body ? { body } : {}) })
   });
 
-  // Halaman Pool kini hanya ringkasan: tanpa form action, dan hanya admin yang boleh memuatnya.
+  // Halaman Pool memuat koneksi fisik milik team aktif untuk dikelola owner.
   assert.equal(page.actions, undefined);
-  assert.deepEqual(await page.load(event('https://app.example.test/pools')), {});
+  const loaded = await page.load(event('https://app.example.test/pools'));
+  assert.deepEqual(loaded.connections.map(row => row.id).sort(), fixtures.map(row => row.id).sort());
   await assert.rejects(async () => await page.load(event('https://app.example.test/pools', 'GET', undefined, false)), (e: unknown) => isHttpError(e) && e.status === 401);
 
   // Pool dibuat langsung lewat DB (tidak ada lagi jalur UI); keanggotaan harus tersimpan berurutan.

@@ -249,7 +249,7 @@ export async function servePoolS3(event: RequestEvent, database: PoolDatabase, s
   if (decodeURIComponent(bucket) !== pool.name) throw error(404, 'NoSuchBucket');
   const multipart = key && (query.has('uploads') || query.has('uploadId'));
   const supported = multipart ? ['x-id', 'uploads', 'uploadId', 'partNumber', 'max-parts', 'part-number-marker'] :
-    key ? ['x-id'] : ['x-id', 'list-type', 'prefix', 'delimiter', 'max-keys', 'start-after', 'continuation-token', 'encoding-type', 'location'];
+    key ? ['x-id', 'overwrite'] : ['x-id', 'list-type', 'prefix', 'delimiter', 'max-keys', 'start-after', 'continuation-token', 'encoding-type', 'location'];
   if ([...query.keys()].some(name => !supported.includes(name))) throw error(501, 'NotImplemented');
   if (!key) {
     if (method === 'HEAD') return new Response(null, { headers: { 'x-amz-bucket-region': 'auto' } });
@@ -308,8 +308,36 @@ export async function servePoolS3(event: RequestEvent, database: PoolDatabase, s
     }
   }
   if (method !== 'PUT' || event.request.headers.has('x-amz-copy-source')) throw error(501, 'NotImplemented');
-  if (loc) throw error(409, 'OperationAborted');
+  if (loc && loc.state === 'ready' && query.get('overwrite') !== '1') throw error(409, 'FILE_EXISTS');
+  if (loc && loc.state !== 'ready') throw error(409, 'OperationAborted');
   const body = await uploadBody(event.request, bodyHash);
+  if (loc) {
+    const connection = await getPoolConnection(database, loc.connection_id);
+    const [claimed] = await db.update(storagePoolObjects).set({ state: 'pending' })
+      .where(and(eq(storagePoolObjects.poolId, pool.id), eq(storagePoolObjects.objectKey, key), eq(storagePoolObjects.state, 'ready')))
+      .returning({ objectKey: storagePoolObjects.objectKey });
+    if (!claimed) throw error(409, 'OperationAborted');
+    headers.delete('if-none-match');
+    let attempted = false;
+    const restore = () => db.update(storagePoolObjects).set({
+      state: 'ready', sizeBytes: loc.size_bytes, etag: loc.etag, modifiedAt: loc.modified_at
+    }).where(and(eq(storagePoolObjects.poolId, pool.id), eq(storagePoolObjects.objectKey, key), eq(storagePoolObjects.state, 'pending')));
+    try {
+      const response = await withQuotaMutation(database, connection.id, key, body.byteLength, async () => {
+        attempted = true;
+        const value = await r2Request(connection, secret, 'PUT', key, '', body, headers);
+        return { value, stored: value.ok, uncertain: value.status >= 500 };
+      }, undefined, true);
+      if (response.ok) await db.update(storagePoolObjects).set({
+        state: 'ready', sizeBytes: body.byteLength, etag: response.headers.get('etag') ?? '', modifiedAt: new Date().toISOString()
+      }).where(and(eq(storagePoolObjects.poolId, pool.id), eq(storagePoolObjects.objectKey, key), eq(storagePoolObjects.state, 'pending')));
+      else if (response.status < 500) await restore();
+      return response;
+    } catch (cause) {
+      if (!attempted) await restore();
+      throw cause;
+    }
+  }
   const member = await reserveLocation(database, pool, key, body.byteLength);
   headers.set('if-none-match', '*');
   let attempted = false;
