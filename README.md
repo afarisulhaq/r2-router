@@ -135,7 +135,7 @@ bunx wrangler login
 bunx wrangler whoami
 ```
 
-Periksa akun tujuan di keluaran `whoami`. Nama Worker bawaan adalah `r2-hub`, sesuai `name` di `wrangler.jsonc`. Jika akun itu sudah punya Worker dengan nama tersebut, konfirmasi bahwa Worker tersebut memang tujuan deploy, atau ubah `name` sebelum lanjut.
+Periksa akun tujuan di keluaran `whoami`. Nama Worker bawaan adalah `r2-hub`, sesuai `name` di konfigurasi Wrangler. Jika akun itu sudah punya Worker dengan nama tersebut, konfirmasi bahwa Worker tersebut memang tujuan deploy, atau ubah `name` sebelum lanjut.
 
 ### 2. Siapkan database produksi
 
@@ -147,7 +147,7 @@ Untuk instalasi baru, pilih **D1** agar database dan Worker dikelola di Cloudfla
 bunx wrangler d1 create r2-hub
 ```
 
-Jika database sudah ada, gunakan `bunx wrangler d1 list` untuk menemukan ID-nya. Di `wrangler.jsonc`, ganti `REPLACE_WITH_DATABASE_ID` dengan UUID database tujuan. Pertahankan binding `DB`; `migrations_dir` sudah diarahkan ke `drizzle/migrations/sqlite` dan jangan diganti ke folder lain.
+Jika database sudah ada, gunakan `bunx wrangler d1 list` untuk menemukan ID-nya. Binding D1 berada di `wrangler.jsonc`. Ganti `REPLACE_WITH_DATABASE_ID` dengan UUID database tujuan; pertahankan binding `DB` dan `migrations_dir` yang mengarah ke `drizzle/migrations/sqlite`.
 
 Untuk database D1 baru yang masih kosong, langsung terapkan migration Drizzle:
 
@@ -170,7 +170,7 @@ bun run db:migrate:neon
 
 Untuk database Neon yang sudah berisi data dari instalasi sebelumnya, jalankan `bun run db:adopt:neon` lalu `bun run db:migrate:neon`. Adopsi memeriksa tabel, kolom, dan index sebelum mencatat baseline. Jangan gunakan perintah adopsi untuk database kosong.
 
-Hapus properti `d1_databases` dan koma setelah properti `assets` di `wrangler.jsonc` untuk deployment khusus Neon. Tambahkan `DATABASE_URL` ke secret Worker. Semua migration selanjutnya dibuat dengan `bun run db:generate:neon` dan diterapkan dengan `bun run db:migrate:neon`.
+Deployment Neon memakai `wrangler.neon.jsonc`, yaitu konfigurasi Worker yang sama tanpa binding D1. File `wrangler.jsonc` tetap menjadi konfigurasi D1 dan tidak perlu diedit saat berpindah backend. Tambahkan `DATABASE_URL` sebagai Worker secret. Semua migration selanjutnya dibuat dengan `bun run db:generate:neon` dan diterapkan dengan `bun run db:migrate:neon`.
 
 ### 3. Siapkan secret Worker
 
@@ -247,9 +247,9 @@ Untuk deployment yang memakai **Neon**, atur konfigurasi berikut:
 | --- | --- |
 | Production branch | `main` |
 | Build command | `bun run build` |
-| Deploy command | `bun run db:migrate:neon && bunx wrangler deploy` |
+| Deploy command | `bun run db:migrate:neon && npx wrangler deploy --config wrangler.neon.jsonc --keep-vars` |
 
-Workers Builds memasang dependency berdasarkan `packageManager` di `package.json` (repo ini mengunci Bun ke `bun@1.4.5`). Karena perintah Deploy memakai `&&`, `wrangler deploy` hanya dijalankan jika migrasi Neon berhasil. Jika migrasi gagal, proses deployment ikut gagal dan versi Worker baru tidak dipublikasikan.
+Workers Builds memasang dependency berdasarkan `packageManager` di `package.json` (repo ini mengunci Bun ke `bun@1.4.5`). Build menjalankan `svelte-kit sync` sebelum Vite agar konfigurasi TypeScript SvelteKit tersedia pada build bersih. Perintah Deploy memilih `wrangler.neon.jsonc` sehingga binding D1 tidak ikut divalidasi atau dipublikasikan. Opsi `--keep-vars` mempertahankan Worker variables yang dikelola dari dashboard. Karena perintah memakai `&&`, `wrangler deploy` hanya dijalankan jika migrasi Neon berhasil. Jika migrasi gagal, proses deployment ikut gagal dan versi Worker baru tidak dipublikasikan.
 
 **Konfigurasi `DATABASE_URL` wajib di dua tempat yang berbeda:**
 
@@ -258,7 +258,7 @@ Workers Builds memasang dependency berdasarkan `packageManager` di `package.json
 
 Jangan menaruh connection string di `wrangler.jsonc`, repository, atau log build. Gunakan connection string Neon dengan role yang memiliki izin menjalankan migration. Pastikan konfigurasi **Preview** tidak menjalankan `db:migrate:neon` terhadap database produksi; gunakan `bunx wrangler preview` atau database Neon khusus preview. Dengan begitu, push dari branch selain `main` tidak mengubah schema database produksi.
 
-Untuk deployment D1, jangan gunakan perintah migrasi Neon di atas. Terapkan migration D1 remote melalui `bunx wrangler d1 migrations apply DB --remote` sesuai prosedur D1 pada bagian sebelumnya sebelum deployment.
+Untuk deployment D1, gunakan konfigurasi default `wrangler.jsonc` dan jangan gunakan perintah migrasi Neon. Terapkan migration D1 remote melalui `bunx wrangler d1 migrations apply DB --remote` sesuai prosedur D1 pada bagian sebelumnya sebelum menjalankan `bunx wrangler deploy`. Konfigurasi default menetapkan `workers_dev: false` dan `preview_urls: false` agar sesuai dengan Worker produksi yang tidak memakai URL preview.
 
 Pastikan nama Worker sama dengan `name` di `wrangler.jsonc`. [Konfigurasi Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/) · [Build image dan versi Bun](https://developers.cloudflare.com/workers/ci-cd/builds/build-image/)
 
