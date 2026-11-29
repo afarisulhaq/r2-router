@@ -1,141 +1,199 @@
 ---
 name: R2 Hub
-description: Ruang kerja kreatif untuk bucket dan file.
+description: Gateway S3 terpadu untuk banyak akun Cloudflare R2, gelap, presisi, berbingkai garis tipis.
+source: index.html
 colors:
-  canvas: "#faf6ef"
-  sidebar: "#f1e9df"
-  surface: "#fffdf9"
-  sunken: "#f7f0e5"
-  line: "#e7dbcb"
-  line-soft: "#f1e8da"
-  line-firm: "#e2d5c4"
-  ink: "#2e2a26"
-  ink-2: "#6b5b4d"
-  ink-3: "#7a6b59"
-  primary: "#a24e3c"
-  primary-hover: "#873e2e"
-  primary-ink: "#fff8f2"
-  accent-soft: "#f6ded2"
-  accent-soft-line: "#efc9b9"
-  sage: "#e4ebcf"
-  sage-ink: "#55682f"
-  rose: "#efd9dd"
-  rose-ink: "#8b5261"
-  mint: "#d9e7e2"
-  mint-ink: "#3f7069"
-  amber: "#f5e3c4"
-  amber-ink: "#7a5a1c"
-  code-bg: "#2e2a26"
+  canvas: "#09090b"
+  panel: "#09090b"
+  surface: "#18181b"
+  surface-soft: "#18181b40"
+  line: "#27272acc"
+  line-firm: "#27272a"
+  line-strong: "#3f3f46"
+  hover: "#27272a"
+  ink: "#f4f4f5"
+  ink-strong: "#fafafa"
+  ink-2: "#a1a1aa"
+  ink-3: "#71717a"
+  ink-4: "#52525b"
+  primary: "#f97316"
+  primary-hover: "#fb923c"
+  primary-ink: "#09090b"
+  primary-text: "#fb923c"
+  primary-soft: "#f9731626"
+  primary-soft-line: "#f9731659"
+  success: "#34d399"
+  warning: "#fbbf24"
+  danger: "#fb7185"
+  cta-light: "#f4f4f5"
+  cta-light-hover: "#ffffff"
 typography:
-  display:
-    fontFamily: "Nunito, sans-serif"
-    fontSize: "28px"
-    fontWeight: 800
-    lineHeight: 1.2
-    letterSpacing: "-0.03em"
-  title:
-    fontFamily: "Nunito, sans-serif"
-    fontSize: "17px"
-    fontWeight: 800
-    lineHeight: 1.3
-    letterSpacing: "-0.02em"
+  hero:
+    fontFamily: "Plus Jakarta Sans, -apple-system, BlinkMacSystemFont, sans-serif"
+    fontSize: "48px (30px di mobile)"
+    fontWeight: 700
+    lineHeight: 1.12
+    letterSpacing: "-0.025em"
+  section:
+    fontFamily: "Plus Jakarta Sans"
+    fontSize: "20px"
+    fontWeight: 600
+    letterSpacing: "-0.025em"
+  page-title:
+    fontFamily: "Plus Jakarta Sans"
+    fontSize: "16px (18px di sm ke atas)"
+    fontWeight: 600
+    letterSpacing: "-0.025em"
   body:
-    fontFamily: "Nunito, sans-serif"
-    fontSize: "13px"
-    lineHeight: 1.5
-  small:
-    fontFamily: "Nunito, sans-serif"
+    fontFamily: "Plus Jakarta Sans"
     fontSize: "12px"
-    lineHeight: 1.5
-  label:
-    fontFamily: "Nunito, sans-serif"
+    fontWeight: 500
+  eyebrow:
+    fontFamily: "Geist Mono, ui-monospace, SFMono-Regular, monospace"
+    fontSize: "10px"
+    letterSpacing: "0.05em"
+    textTransform: "uppercase"
+  meta:
+    fontFamily: "Geist Mono"
     fontSize: "11px"
-    fontWeight: 800
-    letterSpacing: "0.08em"
   mono:
-    fontFamily: "ui-monospace, 'SF Mono', 'Cascadia Mono', 'Roboto Mono', monospace"
+    fontFamily: "Geist Mono"
     fontSize: "12px"
 rounded:
-  small: "8px"
-  chip: "9px"
-  input: "10px"
-  control: "11px"
-  panel: "16px"
-  dialog: "18px"
+  chip: "4px"
+  control: "6px"
+  frame: "8px"
+  dialog: "12px"
+  pill: "9999px"
 spacing:
-  gap: "20px"
-  card-padding: "18px"
-  panel-padding: "20px"
-  content-padding: "30px 40px 32px"
+  content-padding: "20px (28px di sm ke atas)"
+  block-gap: "28px"
+  view-gap: "20px"
+  cell-padding: "16px"
+  landing-container: "1152px"
+  login-card: "384px"
+  dialog-width: "512px"
+  sidebar: "224px"
+  header: "52px"
 components:
   button-primary:
     backgroundColor: "{colors.primary}"
     textColor: "{colors.primary-ink}"
     rounded: "{rounded.control}"
-    height: "40px"
+    padding: "6px 12px"
   button-primary-hover:
     backgroundColor: "{colors.primary-hover}"
   button-secondary:
     backgroundColor: "{colors.surface}"
-    textColor: "{colors.ink-2}"
-    border: "1px solid {colors.line}"
+    textColor: "#e4e4e7"
+    border: "1px solid {colors.line-firm}"
     rounded: "{rounded.control}"
-    height: "38px"
-  card-bucket:
+  button-light:
+    backgroundColor: "{colors.cta-light}"
+    textColor: "{colors.primary-ink}"
+    rounded: "{rounded.control}"
+  input:
+    backgroundColor: "#18181bb3"
+    textColor: "{colors.ink}"
+    border: "1px solid {colors.line-firm}"
+    rounded: "{rounded.control}"
+  nav-item-active:
     backgroundColor: "{colors.surface}"
-    border: "1px solid {colors.line}"
-    rounded: "{rounded.panel}"
-    padding: "{spacing.card-padding}"
-  chip-permission:
-    backgroundColor: "{colors.accent-soft}"
-    textColor: "{colors.primary-hover}"
-    rounded: "{rounded.chip}"
+    textColor: "{colors.ink}"
+    border: "1px solid {colors.line-firm}"
+    rounded: "{rounded.control}"
 ---
 
 # Design System: R2 Hub
 
+Sumber kebenaran gaya ini adalah `index.html` di akar repo. Bila keduanya berbeda, `index.html` yang benar.
+
 ## Overview
 
-**Creative North Star: "Ruang kerja kreatif"**
+**Creative North Star: "Workbench presisi"**
 
-Ruang kerja operasional yang hangat dan tenang. Sidebar menjadi tempat berpindah bucket; satu bucket dibuka sebagai halaman penuh dengan tab File, Ringkasan, S3, dan Pengaturan, sehingga file explorer tidak lagi berbagi layar dengan metrik dan kunci akses.
+Antarmuka gelap bergaya konsol teknis untuk satu gateway S3 yang menyatukan banyak akun R2. Struktur dibuat dengan garis tipis (hairline), bukan kartu bertumpuk, bayangan, atau cahaya. Teks utama berfont sans; semua nilai teknis (endpoint, bucket, key, angka, status) berfont mono.
 
 **Key Characteristics:**
-- Kertas hangat (`#faf6ef`) dengan aksen terakota dan pastel lembut.
-- Tipografi Nunito lokal (400/600/700/800) dengan judul rapat ber-letter-spacing negatif.
-- Ikon SVG garis 1,7px, setiap tombol ikon punya aria-label dan tooltip.
-- Tiga permukaan saja: kanvas, panel `#fffdf9`, dan track `#f7f0e5`.
-- Satu resep elevasi: `0 8px 22px #2e2a2610` untuk menu dan kartu mengambang; `0 24px 80px #2e2a2626` khusus dialog.
+- Kanvas `#09090b` dengan skala zinc untuk permukaan, garis, dan teks.
+- Satu aksen: orange (`#f97316`). Hijau, kuning, dan merah hanya untuk status.
+- Plus Jakarta Sans untuk teks, Geist Mono untuk data, label, dan metadata.
+- Pemisah berupa garis 1px `zinc-800` dengan opasitas 70–90%, termasuk pada grid metrik dan pilar arsitektur.
+- Radius kecil dan seragam: kontrol 6px, bingkai 8px, dialog 12px.
+- Tiga halaman: Landing, Login, dan Workbench (aplikasi).
 
 ## Colors
 
-Kanvas dan sidebar memakai netral hangat. Terakota menandai tindakan utama dan tab aktif. Peach, sage, rose, dan mint membedakan bucket berdasarkan urutan koneksi, bukan status atau kesehatan bucket. Sage dipakai untuk progres upload dan ambang kapasitas. Teks sekunder memakai `#6b5b4d` dan `#7a6b59` agar tetap ≥4,5:1 di atas semua permukaan.
+| Peran | Nilai |
+|---|---|
+| Kanvas, header, sidebar | `#09090b` (zinc-950) |
+| Permukaan, tombol sekunder, item nav aktif | `#18181b` (zinc-900), sering 25–90% |
+| Garis | `#27272a` (zinc-800), 70–90% untuk hairline |
+| Garis tegas (toast, hover bingkai) | `#3f3f46` (zinc-700) |
+| Teks utama / judul | `#f4f4f5` (zinc-100) / `#fafafa` (zinc-50) |
+| Teks sekunder | `#a1a1aa` (zinc-400) |
+| Teks tersier, label | `#71717a` (zinc-500) |
+| Aksen | `#f97316` (orange-500), hover `#fb923c` (orange-400) |
+| Status | hijau `#34d399`, kuning `#fbbf24`, merah `#fb7185` |
+
+Orange menandai tindakan utama, ikon nav aktif, angka/label penekanan (`01 / SINGLE ENDPOINT`), dan logo. Tombol aksen memakai teks `zinc-950`. Seleksi teks berwarna orange 30% dengan teks `orange-200`. Hijau dipakai terbanyak: titik status, label "aktif", dan teks nilai sehat. Kuning dan merah dipakai jarang, untuk peringatan dan galat.
 
 ## Typography
 
-Nunito 800 untuk judul halaman (28px, letter-spacing -3%), nama bucket kartu (17px), dan angka statistik (26px). Label kecil memakai 11px kapital dengan letter-spacing 0.08em. Slug bucket, endpoint, dan access key memakai monospace 12px. Body 13–14px.
+- **Hero landing:** 30px (mobile) / 48px, bold, rapat (`tracking-tight`), line-height 1,12. Frasa kunci diberi warna orange.
+- **Judul section:** 20px semibold. **Judul halaman app:** 16px (18px di `sm`) semibold. **Judul dialog dan pilar:** 14px semibold.
+- **Body:** 12px (`text-xs`) adalah ukuran dominan di seluruh app; paragraf hero 14–16px, longgar (`leading-relaxed`).
+- **Meta:** 11px mono untuk status, endpoint, dan keterangan; 10px mono untuk badge dan label grup, kapital dengan letter-spacing lebar.
+- **Angka:** gunakan `tabular-nums` agar kolom data sejajar.
+- **Mono:** endpoint, nama bucket, path objek, key, kode status HTTP, kolom tabel teknis, dan input formulir.
 
 ## Layout
 
-Sidebar desktop 248px bersifat sticky setinggi viewport; bagian atas berisi brand, chip workspace, dan navigasi, bagian bawah berisi tombol hubungkan dan baris pengguna. Konten utama memakai padding 30px 40px 32px dengan jarak antar blok 20px; Anggota tim memakai lebar konten yang sama dengan halaman bucket. Formulir Akun dibatasi hingga 780px dan diletakkan di tengah. Kartu bucket mengalir pada `minmax(280px, 1fr)`. Di bawah 900px sidebar berubah menjadi header ringkas, tabel menyembunyikan kolom tanggal, dan tab bisa digulir horizontal. Layout tidak pernah memakai posisi absolut.
+**Landing:** navbar tetap setinggi 64px. Di puncak halaman transparan dan tanpa garis; saat digulir berubah menjadi kaca (blur) dengan garis bawah. Konten di tengah dengan lebar maksimum 1152px dan padding horizontal 20–32px. Urutan bagian: hero (latar grid garis 4rem yang memudar ke bawah dengan mask radial, opasitas 45%), pratinjau workbench berbingkai jendela, pilar arsitektur, bagian SDK, footer.
+
+**Login:** layar penuh dengan tautan "Back to R2 Hub" di atas, kartu 384px di tengah, dan baris legal mono di bawah.
+
+**Workbench:** header 52px di atas; sidebar 224px di kiri; konten utama bergulir sendiri dengan padding 20px (28px di `sm`) dan jarak antar blok 28px. Satu view tampil sekali (Overview, Buckets, Accounts, Credentials, Playground). Halaman Settings memakai sub-sidebar 224px (menjadi baris horizontal yang bisa digulir di mobile). Di bawah `md` sidebar menjadi drawer dengan backdrop; di desktop sidebar bisa ditutup lewat tombol di header.
+
+**Strip metrik:** empat sel dalam satu bingkai 8px berlatar `zinc-900/25`, dipisah garis tipis (vertikal di `sm` ke atas, horizontal di mobile). Bukan empat kartu terpisah.
 
 ## Elevation & Depth
 
-Pemisahan dibuat dengan warna dan garis 1px, bukan bayangan tebal. Dialog memakai scrim `#2e2a2652` dan bayangan besar; kartu bucket bergerak -2px saat hover dengan warna border mengikuti nada bucket.
+Tidak ada bayangan di permukaan biasa. Pemisahan hanya lewat garis 1px dan beda tingkat zinc. Efek yang ada:
+- Blur kaca pada navbar landing saat digulir.
+- Dialog: backdrop `black/75` + blur, panel `zinc-950` bergaris `zinc-800`, `shadow-2xl`.
+- Toast: `shadow-xl` pada panel `zinc-900` bergaris `zinc-700`.
+- Bingkai pratinjau landing: hanya garis tipis, tanpa cahaya.
 
 ## Shapes
 
-Kontrol 10–11px, chip 7–9px, panel/kartu 16px, dialog 18px. Permukaan dalam (input, track) selalu lebih gelap dari panel di atasnya.
+Chip kecil 4px; tombol, input, item nav, dan baris kode 6px (`rounded-md`, paling dominan); bingkai tabel dan strip metrik 8px; dialog 12px; titik status dan progress bar penuh bulat.
 
 ## Components
 
-Sidebar berisi navigasi, pintasan bucket dengan tone dot, tombol hubungkan, dan akun. Kartu bucket membuka halaman bucket. Tab memakai track `#f7f0e5` dengan tombol aktif berpermukaan `#fffdf9`. Tabel file memakai baris 56px, tile 30px per jenis file, dan menu aksi per baris (unduh, tautan 15 menit, hapus). Upload berjalan memakai kartu sage dengan progress bar dan tombol Batalkan. Dialog memakai elemen `dialog` native (fokus terperangkap, Escape menutup). Kontrol sentuh minimal 34px, tombol utama 40–44px.
+- **Tombol aksen:** latar orange, teks `zinc-950`, semibold, 12px, `px-3 py-1.5` (`px-4 py-2.5` pada CTA landing); hover ke orange yang lebih terang.
+- **Tombol sekunder:** latar `zinc-900`, garis `zinc-800`, teks `zinc-200`, hover `zinc-800`.
+- **Tombol terang:** latar `zinc-100`, teks `zinc-950`, dipakai untuk CTA di navbar landing.
+- **Tombol aksen lembut:** latar `orange-500/10`, garis `orange-500/30`, teks `orange-400`.
+- **Tautan nav landing:** 12px medium, `zinc-400`, hover `zinc-100`.
+- **Item nav sidebar:** ikon 14px (stroke 1,8) + label 12px medium. Aktif: latar `zinc-900`, garis `zinc-800`, ikon orange. Tidak aktif: `zinc-400`, hover `zinc-900/50`. Label grup: 10px mono kapital `zinc-500`.
+- **Input:** latar `zinc-900/70`, garis `zinc-800`, fokus garis `orange-500/60` tanpa outline, 12px mono.
+- **Tabel:** 12px, `border-collapse`, `thead` dengan `py-2.5 px-4` medium, baris hover `zinc-900/40`.
+- **Baris kode / endpoint:** latar `zinc-950`, garis `zinc-800`, 6px, mono 12px, dengan tombol salin di ujung kanan; endpoint di header memakai `select-all`.
+- **Badge:** mono 10px, garis `zinc-800`, radius 4px; versi hijau memakai `emerald-500/10` dan garis `emerald-500/20`.
+- **Titik status:** 6–8px bulat, hijau untuk aktif.
+- **Progress / kuota:** track `zinc-800` setinggi 4–6px, bulat penuh; segmen bertumpuk per akun dengan jarak 2px (orange, kuning, hijau).
+- **Dialog:** panel 512px, kepala berpadding `px-5 py-3.5` dengan titik orange 8px dan judul 14px, garis bawah tipis, isi `p-5 space-y-4`.
+- **Toast:** kanan-bawah, mono 12px, naik dari bawah dengan transisi 200ms, tanpa menangkap pointer.
+- **Scrollbar:** 5–6px, jejak transparan, thumb `zinc-800` (hover `zinc-700`), bulat penuh.
+- **Pratinjau jendela (landing):** bingkai 8px dengan bilah judul 40px berisi tiga titik zinc dan judul mono.
 
 ## Do's and Don'ts
 
-- Do gunakan label aksesibel untuk setiap tombol ikon.
-- Do bedakan warna koleksi dari status koneksi.
-- Do pertahankan satu aksen terakota; warna lain hanya untuk kategori.
-- Don't tampilkan metrik atau fitur roadmap sebagai fitur aktif.
-- Don't menambahkan navigasi yang belum punya tujuan atau perilaku.
-- Don't menambahkan bayangan baru atau radius baru di luar token di atas.
+- Do bangun struktur dengan garis tipis dan pembagi (`divide-*`), bukan kartu bertumpuk.
+- Do pakai font mono untuk setiap nilai teknis dan sans untuk teks biasa.
+- Do beri `aria-label` dan `title` pada tombol ikon, seperti tombol sidebar di header.
+- Do pertahankan orange sebagai satu-satunya aksen; hijau, kuning, dan merah hanya untuk status.
+- Don't tambahkan cahaya, gradien dekoratif, atau bayangan pada permukaan biasa.
+- Don't pakai radius di luar skala 4 / 6 / 8 / 12 px dan bulat penuh.
+- Don't bungkus tiap metrik dalam kartu sendiri; gabungkan dalam satu bingkai berpembagi.

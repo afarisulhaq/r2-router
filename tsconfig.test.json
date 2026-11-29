@@ -1,0 +1,25 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "strict": true,
+    "allowJs": false,
+    "checkJs": false,
+    "types": [
+      "bun-types",
+      "node",
+      "@cloudflare/workers-types"
+    ],
+    "rootDir": "."
+  },
+  "include": [
+    "tests/**/*.ts",
+    "scripts/**/*.ts",
+    "src/types/**/*.d.ts",
+    "src/app.d.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    ".svelte-kit"
+  ]
+}

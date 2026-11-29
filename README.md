@@ -10,10 +10,10 @@ Jalankan perintah dari root repo. Gunakan Bun 1.4.5 atau lebih baru dan Node.js 
 
 ```sh
 bun install --frozen-lockfile
-cp -n .dev.vars.example .dev.vars
+cp -n .env.example .env
 ```
 
-Isi `.dev.vars` dengan nilai lokal sesuai [daftar secret Worker](#3-siapkan-secret-worker). Untuk memakai D1 lokal, biarkan `DATABASE_URL` kosong. Wrangler menyimpan data lokal di `.wrangler/state`.
+Isi `.env` dengan nilai lokal sesuai [daftar secret Worker](#3-siapkan-secret-worker). Untuk memakai D1 lokal, pastikan `DATABASE_URL` tidak diatur atau tetap dikomentari di `.env`. Wrangler menyimpan data lokal di `.wrangler/state`.
 
 ```sh
 bunx wrangler d1 migrations apply DB --local
@@ -21,13 +21,13 @@ bun run build
 bun run preview
 ```
 
-Masuk dengan identitas **admin** dan nilai `APP_PASSWORD`. Migrasi mempertahankan koneksi yang sudah ada; admin tetap dapat mengakses semuanya. Anggota baru tidak mendapat akses bucket sampai admin menetapkannya.
+Masuk dengan akun admin hasil seed (email dan sandi awal ada di `scripts/seed.ts`; jalankan `bun run db:seed:dev:d1` atau `bun run db:seed:dev:neon`, lalu segera ganti sandinya). Migrasi mempertahankan koneksi yang sudah ada; admin tetap dapat mengakses semuanya. Anggota baru tidak mendapat akses bucket sampai admin menetapkannya.
 
 ## Workspace tim
 
 - Admin mengelola koneksi, limit, anggota, reset sandi, dan izin.
-- Buka **Anggota tim** untuk membuat akun. Sampaikan sandi sementara secara pribadi; aplikasi tidak mengirim email.
-- Anggota wajib mengganti sandi sementara pada login pertama.
+- Buka **Anggota tim** untuk membuat akun. Sampaikan kata sandi awal secara pribadi; aplikasi tidak mengirim email.
+- Anggota dapat mengganti kata sandi kapan saja melalui **Pengaturan akun**.
 - Berikan **Hanya baca** untuk daftar, download, ringkasan, dan akses baca. **Baca & tulis** menambahkan upload, kelola sesi multipart, serta hapus objek.
 - Menonaktifkan akun atau mereset sandinya mencabut sesi login lama. Menonaktifkan akun juga memblokir key S3 miliknya; mencabut key S3 dilakukan dari tab S3.
 - Password anggota di-hash menggunakan PBKDF2 dengan salt acak. Login memiliki pembatasan percobaan berbasis IP di D1.
@@ -51,7 +51,7 @@ Masuk dengan identitas **admin** dan nilai `APP_PASSWORD`. Migrasi mempertahanka
 Halaman utama adalah daftar bucket; satu bucket dibuka sebagai halaman penuh dengan empat tab: **File**, **Ringkasan**, **S3**, dan **Pengaturan**. Sidebar 248px menyimpan navigasi, pintasan bucket (titik warna mengikuti urutan koneksi), tombol hubungkan, dan akun.
 
 - `src/app.css` memuat token desain (warna, radius, bayangan) — jangan menulis nilai warna mentah di komponen.
-- `src/lib/Shell/AppShell.svelte` membungkus **semua** halaman ber-sidebar: bucket, Anggota tim, dan Akun. Sidebar, Topbar, dan Notice ada di folder yang sama.
+- `src/lib/Shell/AppShell.svelte` membungkus **semua** halaman ber-sidebar: bucket, Member, dan Akun. Sidebar, Topbar, dan Notice ada di folder yang sama.
 - `/team` dan `/account` memakai sidebar yang sama, jadi berpindah halaman tidak melepas navigasi. `/?bucket=<id>` membuka bucket langsung, `/?connect=1` langsung membuka dialog hubungkan.
 - Sesi dibaca dari server (`src/routes/+layout.server.ts` + `+page.server.ts`, lewat helper `src/lib/user.ts`), dan `ssr = true` supaya sidebar sudah terisi saat HTML pertama datang. Tanpa itu SvelteKit memakai ulang data halaman yang di-cache saat pindah dari `/team` ke `/?bucket=<id>`, sehingga `data.user` kosong dan app sempat merender gerbang login.
 - `src/lib/Bucket*.svelte` berisi keempat tab; `src/routes/+page.svelte` hanya mengurus state dan pemanggilan API.
@@ -73,7 +73,7 @@ Penulisan langsung melalui kredensial R2 di luar aplikasi tidak tunduk pada limi
 
 Laporan penggunaan workspace menggabungkan pemindaian terakhir per bucket fisik dan dapat diekspor sebagai CSV. Estimasi biaya hanya mencakup penyimpanan jika ukuran tetap selama satu bulan. Kelas penyimpanan dipilih sebagai asumsi dan tarif resmi ditautkan di UI. [Tarif Cloudflare R2](https://developers.cloudflare.com/r2/pricing/)
 
-Tab Ringkasan dapat menampilkan operasi, ukuran objek, serta bandwidth dari Cloudflare GraphQL Analytics untuk 24 jam, 7 hari, atau 30 hari. Siapkan binding opsional `CLOUDFLARE_ANALYTICS_TOKEN` dengan izin Account Analytics Read pada akun yang diperlukan. Untuk pengembangan, masukkan token di `.dev.vars`. Sampling ukuran ditampilkan sebagai sampel harian terakhir pada UTC. Dataset bandwidth Cloudflare mengecualikan transfer di bawah 100 KiB. [Dokumentasi Analytics R2](https://developers.cloudflare.com/r2/platform/metrics-analytics/)
+Tab Ringkasan dapat menampilkan operasi, ukuran objek, serta bandwidth dari Cloudflare GraphQL Analytics untuk 24 jam, 7 hari, atau 30 hari. Siapkan binding opsional `CLOUDFLARE_ANALYTICS_TOKEN` dengan izin Account Analytics Read pada akun yang diperlukan. Untuk pengembangan, masukkan token di `.env`. Sampling ukuran ditampilkan sebagai sampel harian terakhir pada UTC. Dataset bandwidth Cloudflare mengecualikan transfer di bawah 100 KiB. [Dokumentasi Analytics R2](https://developers.cloudflare.com/r2/platform/metrics-analytics/)
 
 ## Gateway S3
 
@@ -127,7 +127,7 @@ const result = await client.send(new ListObjectsV2Command({
 
 ### 1. Siapkan akun dan CLI
 
-Gunakan akun Cloudflare yang memiliki akses ke Workers dan database tujuan. Aktifkan R2 di akun pemilik bucket jika belum aktif. R2 Hub dapat menghubungkan bucket dari akun lain lewat kredensial S3 masing-masing bucket.
+Gunakan akun Cloudflare yang memiliki akses ke Workers dan database tujuan. Aktifkan R2 di akun pemilik bucket jika belum aktif. R2 Hub membuat bucket fisik di tiap account lewat token API Cloudflare. Bucket yang sudah ada tetap bisa dihubungkan lewat API `POST /api/connections` dengan kredensial S3 masing-masing bucket.
 
 ```sh
 bun install --frozen-lockfile
@@ -172,22 +172,46 @@ Simpan nilai produksi dalam berkas JSON di luar repo, misalnya `$HOME/r2-hub-sec
 
 | Nama | Nilai |
 | --- | --- |
-| `APP_PASSWORD` | Kata sandi admin, minimal 16 karakter. |
 | `SESSION_SECRET` | Nilai acak minimal 32 karakter untuk menandatangani sesi. |
 | `ENCRYPTION_KEY` | Nilai acak minimal 32 karakter untuk mengenkripsi kredensial R2 dan key gateway. Pertahankan nilai yang sama pada redeploy agar data lama tetap bisa dibuka. |
 | `DATABASE_URL` | Connection string Postgres dari Neon. Tambahkan hanya jika deployment memakai Neon. |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Opsional. Mengaktifkan tombol "Continue with Google" di halaman login. Lihat bagian Login Google di bawah. |
 
 Isi contoh JSON berikut dengan nilai produksi. Untuk Neon, tambahkan entri `DATABASE_URL` ke objek yang sama.
 
 ```json
 {
-  "APP_PASSWORD": "GANTI_DENGAN_KATA_SANDI_ADMIN",
   "SESSION_SECRET": "GANTI_DENGAN_HASIL_ACAK_PERTAMA",
   "ENCRYPTION_KEY": "GANTI_DENGAN_HASIL_ACAK_KEDUA"
 }
 ```
 
-Wrangler mengunggah secret saat deploy. `.dev.vars` dipakai untuk konfigurasi lokal. [Dokumentasi secret Worker](https://developers.cloudflare.com/workers/configuration/secrets/)
+Wrangler mengunggah secret saat deploy. `.env` dipakai untuk konfigurasi lokal. Secret production tetap dikelola sebagai Worker secrets dan tidak berasal dari berkas lokal ini. [Dokumentasi secret Worker](https://developers.cloudflare.com/workers/configuration/secrets/)
+
+### Role dan login Google
+
+Setiap pengguna di tabel `users` punya role `admin` atau `member`. Role `admin` (super admin) hanya mengurus akun lewat halaman **Pengguna**: membuat akun, mengubah role, mereset kata sandi, dan menonaktifkan akun. Role ini **tidak memberi akses ke bucket mana pun**; bucket hanya bisa dibuka lewat tim pemiliknya. Admin tidak bisa menonaktifkan atau mencabut role dirinya sendiri.
+
+### Team dan izin bucket
+
+Dropdown team ada di atas sidebar; halaman **Member** selalu menampilkan team yang sedang dipilih. Pilihan disimpan di cookie `r2_team` dan hanya mengatur tampilan halaman Member. Izin bucket tetap dihitung dari semua team pengguna.
+
+Setiap bucket dimiliki satu **team** (`connections.team_id`). Akses bucket hanya diturunkan dari tim pemiliknya (tabel `teams`, `team_members`, `team_member_access`; sebelumnya `bucket_access` dan `team_bucket_access`).
+
+- Setiap akun baru otomatis punya satu **team pribadi** (bernama "<nama>'s team", bisa diganti namanya) dan menjadi owner-nya. Tim pribadi tidak bisa dihapus dan pemiliknya tidak bisa dikeluarkan. Setiap pengguna boleh membuat team tambahan dan otomatis menjadi owner-nya.
+- **Owner** tim punya akses penuh ke semua bucket tim: menambah, menghapus, dan mengubah batas bucket, kuota, aturan lifecycle/retensi, serta melihat dan mencabut semua kunci S3 bucket itu. **Member** hanya mendapat izin `read` atau `write` per bucket yang diberikan owner (dialog "Atur akses bucket" di halaman Member), dan hanya melihat serta mencabut kunci S3 miliknya sendiri.
+- Owner mengundang orang lain lewat email dari halaman Member. Email yang sudah punya akun langsung ditambahkan; email baru dibuatkan akun tanpa kata sandi (masuk lewat Google dengan email yang sama). Owner juga dapat menjadikan anggota lain owner, mengeluarkan anggota, dan mengganti nama tim. Tim harus selalu punya minimal satu owner. Mengeluarkan atau mempromosikan anggota menghapus baris izin lamanya. Tim yang masih memiliki bucket tidak bisa dihapus (409).
+- Bucket yang sama tidak pernah digabung izinnya antar tim, karena tiap bucket milik tepat satu tim. Mengeluarkan seseorang dari tim langsung mencabut aksesnya, termasuk untuk gateway S3 dan notifikasi.
+- Migrasi `0018_team_ownership` (D1), `0008_team_ownership` (Neon), dan `0005_team_ownership` (Drizzle) memindahkan bucket lama ke tim pribadi admin tertua. Orang yang dulu punya akses menjadi member tim itu dengan izin yang sama (izin tertinggi menang), dan admin lain menjadi member dengan izin `write` agar tidak kehilangan akses. Jika tidak ada admin, bucket belum punya pemilik.
+
+Login Google bersifat opsional dan hanya untuk email yang **sudah terdaftar**; tidak ada pendaftaran otomatis. Cara mengaktifkan:
+
+1. Di Google Cloud Console, buat OAuth client bertipe *Web application*.
+2. Tambahkan Authorized redirect URI: `https://DOMAIN-ANDA/api/auth/google/callback` (untuk lokal: `http://localhost:5173/api/auth/google/callback`).
+3. Simpan `GOOGLE_CLIENT_ID` dan `GOOGLE_CLIENT_SECRET` sebagai Worker secret (atau di `.env` untuk lokal).
+4. Admin atau owner team mengundang orangnya lewat email dari halaman Member dengan email yang sama dengan akun Google. Kata sandi boleh dikosongkan untuk akun yang hanya masuk lewat Google.
+
+Saat login Google pertama, akun tertaut ke ID Google (`sub`) dan login berikutnya memakai ID itu. Email Google harus terverifikasi, dan akun yang dinonaktifkan atau sudah tertaut ke akun Google lain ditolak. Akun hanya-Google dapat membuat kata sandi sendiri dari Settings → Account.
 
 ### 4. Build dan deploy
 
@@ -200,12 +224,12 @@ bun run deploy --secrets-file "$HOME/r2-hub-secrets.json"
 
 `--dry-run` memeriksa paket Worker secara lokal. `bun run deploy` membangun ulang paket dan memublikasikannya. Buka URL yang dicetak Wrangler, atau lihat URL Worker di **Workers & Pages**. Pada deploy berikutnya, `bun run deploy` memakai secret yang sudah terpasang. Jika mengganti backend, Worker memilih Neon selama `DATABASE_URL` tersedia. Siapkan binding `DB` dan migrasi D1 sebelum menghapus secret `DATABASE_URL` untuk kembali ke D1.
 
-### 5. Masuk dan hubungkan bucket R2
+### 5. Masuk dan tambah account R2
 
-1. Buka URL Worker. Masuk sebagai `admin` dengan `APP_PASSWORD` produksi.
-2. Di **R2 Object Storage**, pilih atau buat bucket. Buka **Manage API Tokens** dan buat token yang hanya berlaku untuk bucket tersebut. Pilih **Object Read only** untuk akses baca atau **Object Read & Write** untuk upload dan hapus. Salin `Account ID`, `Access Key ID`, dan `Secret Access Key`. [Panduan kredensial R2](https://developers.cloudflare.com/r2/api/tokens/)
-3. Di R2 Hub, klik **Hubungkan bucket**. Isi nama koneksi, `Account ID`, nama bucket, kedua key, dan jurisdiksi **Default**, **Uni Eropa**, atau **FedRAMP** sesuai bucket. Untuk token baca-tulis, unggah dan unduh satu file uji, lalu hapus file uji itu.
-4. Untuk memakai Storage Pool, hubungkan minimal dua bucket fisik, selesaikan pemindaian inventaris di **Storage Pool → Kelola S3**, lalu buat key pool.
+1. Buka URL Worker dan masuk dengan akun admin hasil seed.
+2. Di Cloudflare, buat **API Token** dengan izin **Workers R2 Storage: Edit** untuk akun yang akan ditambahkan, lalu salin `Account ID` dan token-nya. [Panduan token API](https://developers.cloudflare.com/fundamentals/api/get-started/create-token/)
+3. Di R2 Hub, buka **R2 Account Pool → Add Account**. Isi nama koneksi (opsional), `Account ID`, token, dan jurisdiksi **Default**, **EU**, atau **FedRAMP**. Aplikasi membuat satu bucket fisik `r2hub-xxxxxxxxxx` di akun itu, lalu menurunkan kredensial S3-nya dari token (Access Key ID = ID token, Secret = SHA-256 nilai token). Token tidak disimpan; hanya kredensial turunannya yang disimpan terenkripsi. Jurisdiksi tidak bisa diubah setelah bucket dibuat.
+4. Untuk memakai Storage Pool, tambahkan minimal dua account, selesaikan pemindaian inventaris di **Storage Pool → Kelola S3**, lalu buat key pool.
 
 ### Deploy otomatis dari Git
 
@@ -221,8 +245,8 @@ Gunakan database Neon kosong dan biarkan skrip impor membuat skemanya. Atur `DAT
 snapshot_dir="$(mktemp -d)"
 bunx wrangler d1 export DB --remote --compatibility sqlite3_cli_only --output "$snapshot_dir/snapshot.sql"
 sqlite3 -bail "$snapshot_dir/snapshot.sqlite" < "$snapshot_dir/snapshot.sql"
-bun scripts/migrate-d1-to-neon.mjs "$snapshot_dir/snapshot.sqlite"
-bun scripts/migrate-d1-to-neon.mjs "$snapshot_dir/snapshot.sqlite" --apply
+bun scripts/migrate-d1-to-neon.ts "$snapshot_dir/snapshot.sqlite"
+bun scripts/migrate-d1-to-neon.ts "$snapshot_dir/snapshot.sqlite" --apply
 ```
 
 Mode bawaan menampilkan hitungan tabel. `--apply` memakai `DATABASE_URL`, mengimpor dalam satu transaksi, dan memeriksa jumlah baris. Pertahankan `ENCRYPTION_KEY` agar kredensial lama tetap terbaca dan `SESSION_SECRET` jika sesi lama perlu tetap berlaku. Siapkan konfigurasi Neon dan deploy mengikuti langkah di atas. Pertahankan jeda penulisan sampai verifikasi selesai dan simpan D1 serta snapshot untuk pemulihan.
@@ -231,8 +255,8 @@ Mode bawaan menampilkan hitungan tabel. `--apply` memakai `DATABASE_URL`, mengim
 
 - `CLOUDFLARE_ANALYTICS_TOKEN` menampilkan metrik R2. Beri izin **Account Analytics Read** pada akun yang relevan.
 - `CLOUDFLARE_R2_POLICY_TOKEN` mengelola lifecycle dan retensi untuk akun R2 yang diberi izin. R2 Hub mengelola satu aturan hapus berdasarkan usia dan satu aturan kunci retensi berdasarkan usia. Editor memeriksa ulang versi sebelum menyimpan serta mempertahankan aturan lain. Hindari mengedit aturan yang sama dari dashboard Cloudflare saat menyimpan dari sini. [Lifecycle](https://developers.cloudflare.com/r2/buckets/object-lifecycles/) · [Bucket locks](https://developers.cloudflare.com/r2/buckets/bucket-locks/)
-- `R2_WEBHOOK_URL` dan `R2_WEBHOOK_SECRET` mengaktifkan pengiriman antrean dari halaman Anggota tim. Gunakan URL HTTPS dan secret minimal 32 karakter. Penerima memverifikasi HMAC-SHA256 atas `X-R2-Timestamp`, titik, dan body mentah, lalu membandingkan dengan `X-R2-Signature`. Gunakan `X-R2-Event-Id` untuk deduplikasi karena pengiriman dapat diulang.
-- Notifikasi dalam aplikasi dapat dikonfigurasi oleh admin. Penerima anggota hanya melihat notifikasi bucket yang dapat mereka akses. Audit administrasi hanya bisa dibuka admin.
+- `R2_WEBHOOK_URL` dan `R2_WEBHOOK_SECRET` mengaktifkan pengiriman antrean webhook (hanya super admin). Gunakan URL HTTPS dan secret minimal 32 karakter. Penerima memverifikasi HMAC-SHA256 atas `X-R2-Timestamp`, titik, dan body mentah, lalu membandingkan dengan `X-R2-Signature`. Gunakan `X-R2-Event-Id` untuk deduplikasi karena pengiriman dapat diulang.
+- Setiap pengguna mengatur sendiri notifikasi dalam aplikasinya (kapasitas dan kegagalan) lewat `PUT /api/notifications/recipients`, dan hanya menerima serta melihat notifikasi bucket yang dapat diakses lewat tim pemiliknya. Pengiriman webhook dan audit administrasi bersifat lintas tim, jadi hanya super admin yang dapat membukanya.
 
 ### Verifikasi pascadeploy
 
@@ -248,7 +272,7 @@ Gunakan Worker, akun anggota, dan bucket yang disiapkan untuk pengujian. Catat h
 
 - Simpan backup database aktif dan `ENCRYPTION_KEY` untuk pemulihan kredensial terenkripsi.
 - Mengganti `SESSION_SECRET` mencabut sesi browser. Cabut key gateway secara terpisah.
-- Rotasi `ENCRYPTION_KEY` dikerjakan pada snapshot SQLite dengan `bun scripts/rotate-encryption-key.mjs snapshot.sqlite`. Mode bawaan hanya memeriksa apakah semua nilai dapat didekripsi. Jalankan dengan `--apply` pada salinan snapshot untuk mengenkripsi ulang kredensial R2 dan key gateway dalam satu transaksi. Berikan kunci lewat variabel lingkungan `R2_ROTATION_OLD_KEY` dan `R2_ROTATION_NEW_KEY`. Simpan snapshot asli dan uji pemulihan dengan kunci baru sebelum menjadwalkan pergantian lingkungan aktif.
+- Rotasi `ENCRYPTION_KEY` dikerjakan pada snapshot SQLite dengan `bun scripts/rotate-encryption-key.ts snapshot.sqlite`. Mode bawaan hanya memeriksa apakah semua nilai dapat didekripsi. Jalankan dengan `--apply` pada salinan snapshot untuk mengenkripsi ulang kredensial R2 dan key gateway dalam satu transaksi. Berikan kunci lewat variabel lingkungan `R2_ROTATION_OLD_KEY` dan `R2_ROTATION_NEW_KEY`. Simpan snapshot asli dan uji pemulihan dengan kunci baru sebelum menjadwalkan pergantian lingkungan aktif.
 - Pantau sesi multipart tertinggal dan aturan lifecycle R2, terutama bila koneksi terputus saat inisiasi sebelum client menerima upload ID.
 - Pengiriman webhook dan rekonsiliasi inventaris dijalankan admin. Pemindahan fisik antar bucket dan replikasi masih dalam roadmap.
 
@@ -265,4 +289,4 @@ Tes berjalan dengan SQLite dan Postgres tertanam (PGlite); mencakup multipart da
 
 ## Perencanaan storage pool
 
-Gunakan `bun scripts/plan-pool-migration.mjs inventaris.json` untuk menguji penempatan berdasarkan kapasitas, ketersediaan, dan SHA-256. Penempatan ini dijalankan offline. Lihat [desain storage pool](design/storage-pool.md).
+Gunakan `bun scripts/plan-pool-migration.ts inventaris.json` untuk menguji penempatan berdasarkan kapasitas, ketersediaan, dan SHA-256. Penempatan ini dijalankan offline. Lihat [desain storage pool](design/storage-pool.md).

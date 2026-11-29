@@ -8,7 +8,7 @@ web
 
 ## Users
 
-Tim yang mengelola bucket Cloudflare R2 dari beberapa akun. Satu deployment menyediakan satu workspace; admin memberi izin baca atau baca-tulis per bucket kepada anggota.
+Tim yang mengelola bucket Cloudflare R2 dari beberapa akun. Satu deployment menyediakan satu workspace; admin memberi izin baca atau baca-tulis per bucket kepada tim; setiap pengguna punya tim pribadi dan owner tim dapat mengundang orang lain.
 
 ## Product Purpose
 

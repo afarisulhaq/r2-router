@@ -3,6 +3,9 @@ import { error } from '@sveltejs/kit';
 import type { RequestEvent } from '@sveltejs/kit';
 import { decrypt, env, sameSecret } from './security';
 import { getConnection } from './r2';
+import { and, eq } from 'drizzle-orm';
+import { userConnectionPermission } from './teams';
+import { poolStanding } from './pool-access';
 export async function authenticateS3(event: RequestEvent) {
   const settings = env(event), request = event.request;
   const authorization = request.headers.get('authorization') || '';
@@ -16,15 +19,38 @@ export async function authenticateS3(event: RequestEvent) {
   const names = signedHeaders.split(';');
   if (!names.includes('host') || !names.includes('x-amz-date') || names.includes('authorization') || [...new Set(names)].sort().join(';') !== signedHeaders) throw error(403, 'SignatureDoesNotMatch');
   for (const name of request.headers.keys()) if (name.startsWith('x-amz-meta-') && !names.includes(name)) throw error(403, 'SignatureDoesNotMatch');
-  const record = await settings.DB.prepare('SELECT * FROM s3_keys WHERE access_key_id = ? AND revoked = 0').bind(accessKeyId).first<{ owner_id: string; connection_id: string; permission: string; secret_cipher: string }>();
-  const poolKey = record ? null : await settings.DB.prepare('SELECT pool_id, permission, secret_cipher FROM storage_pool_keys WHERE access_key_id = ?')
-    .bind(accessKeyId).first<{ pool_id: string; permission: string; secret_cipher: string }>();
+  const { s3Keys, storagePoolKeys, users } = settings.schema;
+  const [keyRecord] = await settings.drizzle.select().from(s3Keys)
+    .where(and(eq(s3Keys.accessKeyId, accessKeyId), eq(s3Keys.revoked, settings.dialect === 'postgres' ? 0 : false))).limit(1);
+  const record = keyRecord ? {
+    owner_id: keyRecord.ownerId, connection_id: keyRecord.connectionId, permission: keyRecord.permission,
+    secret_cipher: keyRecord.secretCipher
+  } : null;
+  const [poolRecord] = record ? [] : await settings.drizzle.select().from(storagePoolKeys)
+    .where(and(eq(storagePoolKeys.accessKeyId, accessKeyId), eq(storagePoolKeys.revoked, settings.dialect === 'postgres' ? 0 : false))).limit(1);
+  const poolKey = poolRecord ? {
+    pool_id: poolRecord.poolId, permission: poolRecord.permission, secret_cipher: poolRecord.secretCipher
+  } : null;
+  // Key virtual bucket berlaku selama pemiliknya masih aktif dan masih punya akses ke bucket itu di tim pemiliknya;
+  // izin tulis key tetap dibatasi oleh izin tulis pemiliknya di semua akun R2 bucket.
+  if (poolRecord?.ownerId) {
+    const { storagePools } = settings.schema;
+    const [member] = await settings.drizzle.select({ disabled: users.disabled, mustChangePassword: users.mustChangePassword })
+      .from(users).where(eq(users.id, poolRecord.ownerId)).limit(1);
+    const [pool] = await settings.drizzle.select({ id: storagePools.id, teamId: storagePools.teamId }).from(storagePools).where(eq(storagePools.id, poolRecord.poolId)).limit(1);
+    const standing = pool ? await poolStanding(settings, poolRecord.ownerId, pool) : null;
+    const allowed = !!standing?.permission && (poolRecord.permission !== 'write' || standing.permission === 'write');
+    if (!member || member.disabled || member.mustChangePassword || !allowed) throw error(403, 'AccessDenied');
+  }
   const credentials = record || poolKey;
   if (!credentials) throw error(403, 'InvalidAccessKeyId');
   if (record && record.owner_id !== 'admin') {
-    const member = await settings.DB.prepare('SELECT disabled, must_change_password FROM team_users WHERE id = ?').bind(record.owner_id).first<{ disabled: number; must_change_password: number }>();
-    const access = await settings.DB.prepare('SELECT permission FROM bucket_access WHERE user_id = ? AND connection_id = ?').bind(record.owner_id, record.connection_id).first<{ permission: string }>();
-    if (!member || member.disabled || member.must_change_password || !access || (record.permission === 'write' && access.permission !== 'write')) throw error(403, 'AccessDenied');
+    const [member] = await settings.drizzle.select({ disabled: users.disabled, mustChangePassword: users.mustChangePassword })
+      .from(users).where(eq(users.id, record.owner_id)).limit(1);
+    const access = await userConnectionPermission(settings, record.owner_id, record.connection_id);
+    // Akses berasal dari tim pemilik bucket (role admin tidak memberi akses); izin per-key (read/write) tetap berlaku.
+    const allowed = !!access && (record.permission !== 'write' || access === 'write');
+    if (!member || member.disabled || member.mustChangePassword || !allowed) throw error(403, 'AccessDenied');
   }
   const headers = new Headers();
   for (const name of names) { if (name !== 'host' && !request.headers.has(name)) throw error(403, 'SignatureDoesNotMatch'); if (name !== 'host') headers.set(name, request.headers.get(name) || ''); }
@@ -37,6 +63,6 @@ export async function authenticateS3(event: RequestEvent) {
   if (!sameSecret(await signer.signature(), provided)) throw error(403, 'SignatureDoesNotMatch');
   if (poolKey) return { settings, poolKey, bodyHash } as const;
   if (!record) throw error(403, 'InvalidAccessKeyId');
-  return { settings, record, connection: await getConnection(settings.DB, record.connection_id), bodyHash };
+  return { settings, record, connection: await getConnection(settings, record.connection_id), bodyHash };
 }
 export function xmlEscape(value: string) { return value.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[char]!); }

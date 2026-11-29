@@ -1,0 +1,3181 @@
+<!doctype html>
+<html lang="id" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>R2 Hub — Unified Multi-Account S3 Gateway</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Plus Jakarta Sans & Geist Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: [
+                "Plus Jakarta Sans",
+                "-apple-system",
+                "BlinkMacSystemFont",
+                "sans-serif",
+              ],
+              mono: [
+                "Geist Mono",
+                "ui-monospace",
+                "SFMono-Regular",
+                "monospace",
+              ],
+            },
+          },
+        },
+      };
+    </script>
+    <style>
+      ::-webkit-scrollbar {
+        width: 5px;
+        height: 5px;
+      }
+      ::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #27272a;
+        border-radius: 9999px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: #3f3f46;
+      }
+      .tabular-nums {
+        font-variant-numeric: tabular-nums;
+      }
+    </style>
+  </head>
+  <body
+    class="min-h-screen bg-[#09090b] text-zinc-100 antialiased selection:bg-orange-500/30 selection:text-orange-200"
+  >
+    <!-- ===================================================================== -->
+    <!-- PAGE 1: LANDING PAGE (Scroll-Aware Transparent -> Sticky Glass Navbar) -->
+    <!-- ===================================================================== -->
+    <div id="page-landing" class="min-h-screen flex flex-col relative">
+      <!-- Scroll-Aware Fixed Navbar: Transparent at top, glassmorphic on scroll -->
+      <nav
+        id="landing-navbar"
+        class="fixed top-0 inset-x-0 z-40 h-16 transition-all duration-300 bg-transparent border-b border-transparent"
+      >
+        <div
+          class="max-w-6xl mx-auto h-full px-5 sm:px-8 flex items-center justify-between"
+        >
+          <!-- Brand -->
+          <a href="#top" class="flex items-center gap-2.5 group">
+            <div
+              class="w-7 h-7 rounded-md bg-orange-500/15 border border-orange-500/35 flex items-center justify-center text-orange-400"
+            >
+              <svg
+                class="w-4 h-4"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"
+                />
+              </svg>
+            </div>
+            <span class="font-semibold text-sm tracking-tight text-zinc-100"
+              >R2 Hub</span
+            >
+            <span
+              class="hidden sm:inline-block text-[10px] font-mono text-zinc-500 border border-zinc-800 px-1.5 py-0.5 rounded"
+              >v2.4</span
+            >
+          </a>
+
+          <!-- Center Links -->
+          <div
+            class="hidden md:flex items-center gap-7 text-xs font-medium text-zinc-400"
+          >
+            <a href="#architecture" class="hover:text-zinc-100 transition"
+              >Architecture</a
+            >
+            <a href="#routing" class="hover:text-zinc-100 transition"
+              >Pool Routing</a
+            >
+            <a href="#sdk" class="hover:text-zinc-100 transition">1-API SDK</a>
+          </div>
+
+          <!-- Right Auth & Console Triggers -->
+          <div class="flex items-center gap-2.5">
+            <button
+              type="button"
+              onclick="navigatePage('login')"
+              class="px-3 py-1.5 text-xs font-medium text-zinc-300 hover:text-white transition cursor-pointer"
+            >
+              Sign In
+            </button>
+            <button
+              type="button"
+              onclick="navigatePage('app')"
+              class="px-3.5 py-1.5 rounded-md bg-zinc-100 hover:bg-white text-zinc-950 font-semibold text-xs transition cursor-pointer"
+            >
+              Open Console
+            </button>
+          </div>
+        </div>
+      </nav>
+
+      <!-- Subtle Architectural Grid Backdrop -->
+      <div
+        id="top"
+        class="relative pt-32 pb-20 sm:pt-40 sm:pb-28 px-5 sm:px-8 border-b border-zinc-800/70 overflow-hidden"
+      >
+        <div
+          class="absolute inset-0 bg-[linear-gradient(to_right,#18181b_1px,transparent_1px),linear-gradient(to_bottom,#18181b_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_70%_60%_at_50%_0%,#000_65%,transparent_100%)] opacity-45 pointer-events-none"
+        ></div>
+
+        <div class="max-w-6xl mx-auto relative">
+          <div class="max-w-2xl space-y-6">
+            <div
+              class="inline-flex items-center gap-2 px-2.5 py-1 rounded border border-zinc-800 bg-zinc-900/70 text-[11px] font-mono text-zinc-300"
+            >
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+              <span>1 Unified S3 Endpoint • N Cloudflare R2 Accounts</span>
+            </div>
+
+            <h1
+              class="text-3xl sm:text-5xl font-bold tracking-tight text-zinc-50 leading-[1.12]"
+            >
+              Gabungkan seluruh akun Cloudflare R2 ke dalam
+              <span class="text-orange-400">satu API S3.</span>
+            </h1>
+
+            <p
+              class="text-sm sm:text-base text-zinc-400 leading-relaxed max-w-xl"
+            >
+              R2 Hub bertindak sebagai gateway kompatibel S3 berlatensi rendah
+              yang menyatukan kuota gratis 10 GB dari banyak akun Cloudflare R2
+              ke dalam satu endpoint tunggal
+              <code
+                class="font-mono text-zinc-200 text-xs bg-zinc-900 px-1.5 py-0.5 rounded border border-zinc-800"
+                >https://s3.r2hub.dev</code
+              >.
+            </p>
+
+            <div class="flex flex-wrap items-center gap-3 pt-1">
+              <button
+                type="button"
+                onclick="navigatePage('app')"
+                class="px-4 py-2.5 rounded-md bg-orange-500 hover:bg-orange-400 text-zinc-950 font-semibold text-xs transition cursor-pointer"
+              >
+                Launch Workbench →
+              </button>
+              <button
+                type="button"
+                onclick="navigatePage('login')"
+                class="px-4 py-2.5 rounded-md bg-zinc-900/90 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 font-medium text-xs transition cursor-pointer"
+              >
+                Operator Sign In
+              </button>
+              <span class="text-[11px] font-mono text-zinc-500 pl-1"
+                >$0.00 Egress • AWS SigV4</span
+              >
+            </div>
+          </div>
+
+          <!-- Architectural Workbench Preview Frame (Hairline Borders, No Slop Glow) -->
+          <div
+            class="mt-14 rounded-lg border border-zinc-800 bg-zinc-950 overflow-hidden"
+          >
+            <!-- Window Titlebar -->
+            <div
+              class="h-10 px-4 border-b border-zinc-800/80 bg-zinc-900/40 flex items-center justify-between"
+            >
+              <div class="flex items-center gap-2">
+                <span
+                  class="w-2.5 h-2.5 rounded-full bg-zinc-800 border border-zinc-700"
+                ></span>
+                <span
+                  class="w-2.5 h-2.5 rounded-full bg-zinc-800 border border-zinc-700"
+                ></span>
+                <span
+                  class="w-2.5 h-2.5 rounded-full bg-zinc-800 border border-zinc-700"
+                ></span>
+                <span class="ml-2 text-[11px] font-mono text-zinc-500"
+                  >r2hub-gateway — s3.r2hub.dev</span
+                >
+              </div>
+              <span class="text-[10px] font-mono text-emerald-400"
+                >3 ACCOUNTS POOLED • 30.0 GB FREE QUOTA</span
+              >
+            </div>
+
+            <!-- Split Metric Strip -->
+            <div
+              class="grid grid-cols-2 md:grid-cols-4 divide-y md:divide-y-0 md:divide-x divide-zinc-800/80 border-b border-zinc-800/80"
+            >
+              <div class="p-4">
+                <div class="text-[11px] font-mono text-zinc-500">
+                  UNIFIED ENDPOINT
+                </div>
+                <div
+                  class="mt-1 text-xs sm:text-sm font-mono text-zinc-100 truncate"
+                >
+                  https://s3.r2hub.dev
+                </div>
+              </div>
+              <div class="p-4">
+                <div class="text-[11px] font-mono text-zinc-500">
+                  AGGREGATED QUOTA
+                </div>
+                <div
+                  class="mt-1 text-xs sm:text-sm font-mono text-zinc-100 tabular-nums"
+                >
+                  16.8 / 30.0 GB (56%)
+                </div>
+              </div>
+              <div class="p-4">
+                <div class="text-[11px] font-mono text-zinc-500">
+                  EDGE ROUTING
+                </div>
+                <div
+                  class="mt-1 text-xs sm:text-sm font-mono text-emerald-400 tabular-nums"
+                >
+                  14 ms (SIN / CGK)
+                </div>
+              </div>
+              <div class="p-4">
+                <div class="text-[11px] font-mono text-zinc-500">
+                  SPILLOVER GUARD
+                </div>
+                <div
+                  class="mt-1 text-xs sm:text-sm font-mono text-orange-400 tabular-nums"
+                >
+                  Cap @ 9.5 GB / Node
+                </div>
+              </div>
+            </div>
+
+            <!-- Live Trace Preview -->
+            <div
+              class="p-4 sm:p-5 font-mono text-xs space-y-2 text-zinc-400 bg-[#09090b]"
+            >
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span class="text-emerald-400">200 PUT</span>
+                  <span class="text-zinc-200"
+                    >/user-uploads/2026/video_4k.mp4</span
+                  >
+                </div>
+                <div class="text-[11px]">
+                  routed →
+                  <span class="text-orange-400">CF-Media-02</span> (least-used:
+                  6.1 GB)
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span class="text-amber-400">307 SHIFT</span>
+                  <span class="text-zinc-200"
+                    >/db-backups/prod_20261129.zst</span
+                  >
+                </div>
+                <div class="text-[11px]">
+                  cap reached on CF-Prod-01 →
+                  <span class="text-emerald-400">CF-Backup-03</span>
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span class="text-emerald-400">200 GET</span>
+                  <span class="text-zinc-200">/app-assets/manifest.json</span>
+                </div>
+                <div class="text-[11px]">
+                  index hit →
+                  <span class="text-orange-400">CF-Prod-01</span> (6ms)
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section: Architectural Pillars (Hairline Divided Grid, No Repetitive Cards) -->
+      <section id="architecture" class="border-b border-zinc-800/70">
+        <div
+          class="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-zinc-800/70"
+        >
+          <div class="p-6 sm:p-8 space-y-2.5">
+            <div class="text-[11px] font-mono text-orange-400">
+              01 / SINGLE ENDPOINT
+            </div>
+            <h3 class="text-sm font-semibold text-zinc-100">
+              Satu Kredensial untuk Semua Akun
+            </h3>
+            <p class="text-xs text-zinc-400 leading-relaxed">
+              Tidak perlu mengelola puluhan endpoint R2 berbeda di aplikasi
+              Anda. Cukup arahkan AWS SDK, rclone, atau MinIO ke satu URL
+              gateway.
+            </p>
+          </div>
+
+          <div id="routing" class="p-6 sm:p-8 space-y-2.5">
+            <div class="text-[11px] font-mono text-orange-400">
+              02 / QUOTA-AWARE ROUTING
+            </div>
+            <h3 class="text-sm font-semibold text-zinc-100">
+              Auto-Spillover Bebas Tagihan
+            </h3>
+            <p class="text-xs text-zinc-400 leading-relaxed">
+              Tetapkan batas aman (misal 9.5 GB per akun). Saat mendekati batas
+              free-tier 10 GB, penulisan objek baru otomatis dialihkan ke akun
+              berikutnya.
+            </p>
+          </div>
+
+          <div class="p-6 sm:p-8 space-y-2.5">
+            <div class="text-[11px] font-mono text-orange-400">
+              03 / VIRTUAL NAMESPACE
+            </div>
+            <h3 class="text-sm font-semibold text-zinc-100">
+              Virtual Bucket & Index Terpadu
+            </h3>
+            <p class="text-xs text-zinc-400 leading-relaxed">
+              Operasi
+              <code class="font-mono text-zinc-300">ListObjectsV2</code>,
+              <code class="font-mono text-zinc-300">GetObject</code>, dan
+              <code class="font-mono text-zinc-300">Presigned URL</code>
+              dipetakan transparan lintas akun secara real-time.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Section: SDK Integration -->
+      <section id="sdk" class="py-16 px-5 sm:px-8 border-b border-zinc-800/70">
+        <div
+          class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-center"
+        >
+          <div class="lg:col-span-5 space-y-3">
+            <div
+              class="text-[11px] font-mono text-zinc-500 uppercase tracking-wider"
+            >
+              Drop-in S3 Compatible
+            </div>
+            <h2 class="text-xl font-semibold tracking-tight text-zinc-100">
+              Gunakan AWS SDK tanpa ubah logika kode.
+            </h2>
+            <p class="text-xs text-zinc-400 leading-relaxed">
+              Kompatibel penuh dengan Signature Version 4. Ubah
+              <code class="font-mono text-zinc-200">endpoint</code> ke domain
+              gateway Anda dan seluruh pool akun R2 langsung siap digunakan.
+            </p>
+            <div class="pt-2">
+              <button
+                type="button"
+                onclick="navigatePage('app')"
+                class="px-3.5 py-2 rounded-md bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-medium text-zinc-200 transition cursor-pointer"
+              >
+                Buka Live Workbench →
+              </button>
+            </div>
+          </div>
+
+          <div
+            class="lg:col-span-7 rounded-lg border border-zinc-800 bg-zinc-950 overflow-hidden"
+          >
+            <div
+              class="px-4 py-2 border-b border-zinc-800/80 bg-zinc-900/40 flex items-center justify-between"
+            >
+              <span class="text-[11px] font-mono text-zinc-400"
+                >storage.ts</span
+              >
+              <button
+                type="button"
+                onclick="copyText('https://s3.r2hub.dev')"
+                class="text-[11px] font-mono text-orange-400 hover:underline cursor-pointer"
+              >
+                Copy Endpoint
+              </button>
+            </div>
+            <pre
+              class="p-4 font-mono text-xs text-zinc-300 overflow-x-auto leading-relaxed"
+            ><code><span class="text-orange-400">import</span> { S3Client, PutObjectCommand } <span class="text-orange-400">from</span> <span class="text-emerald-400">"@aws-sdk/client-s3"</span>;
+
+<span class="text-zinc-500">// 1 endpoint & 1 API key untuk seluruh pool akun Cloudflare R2</span>
+<span class="text-orange-400">export const</span> s3 = <span class="text-orange-400">new</span> S3Client({
+  region: <span class="text-emerald-400">"auto"</span>,
+  endpoint: <span class="text-emerald-400">"https://s3.r2hub.dev"</span>,
+  credentials: {
+    accessKeyId: process.env.R2HUB_ACCESS_KEY!,
+    secretAccessKey: process.env.R2HUB_SECRET_KEY!,
+  },
+});</code></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- Minimal Footer -->
+      <footer class="py-8 px-5 sm:px-8 mt-auto">
+        <div
+          class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-zinc-500"
+        >
+          <div class="flex items-center gap-2 font-mono">
+            <span class="text-zinc-300 font-semibold">R2 Hub</span>
+            <span>• Unified Multi-Account S3 Gateway</span>
+          </div>
+          <div class="flex items-center gap-5 font-mono text-[11px]">
+            <button
+              type="button"
+              onclick="navigatePage('login')"
+              class="hover:text-zinc-300 transition cursor-pointer"
+            >
+              Sign In
+            </button>
+            <button
+              type="button"
+              onclick="navigatePage('app')"
+              class="hover:text-zinc-300 transition cursor-pointer"
+            >
+              Console
+            </button>
+            <span>SigV4 Ready</span>
+          </div>
+        </div>
+      </footer>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- PAGE 2: OPERATOR LOGIN PAGE                                           -->
+    <!-- ===================================================================== -->
+    <div
+      id="page-login"
+      class="hidden min-h-screen flex flex-col justify-between p-5 sm:p-8 bg-[#09090b]"
+    >
+      <!-- Top Return Link -->
+      <div class="max-w-5xl w-full mx-auto flex items-center justify-between">
+        <button
+          type="button"
+          onclick="navigatePage('landing')"
+          class="inline-flex items-center gap-2 text-xs font-mono text-zinc-400 hover:text-zinc-100 transition cursor-pointer"
+        >
+          <span>← Back to R2 Hub</span>
+        </button>
+        <span class="text-[11px] font-mono text-zinc-600"
+          >GATEWAY AUTH • TLS 1.3</span
+        >
+      </div>
+
+      <!-- Centered Minimal Login Box -->
+      <div class="w-full max-w-sm mx-auto my-auto py-10">
+        <div class="space-y-6">
+          <div class="space-y-2">
+            <div
+              class="w-8 h-8 rounded-md bg-orange-500/15 border border-orange-500/35 flex items-center justify-center text-orange-400"
+            >
+              <svg
+                class="w-4 h-4"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"
+                />
+              </svg>
+            </div>
+            <h1 class="text-lg font-semibold tracking-tight text-zinc-100">
+              Sign in to R2 Hub
+            </h1>
+            <p class="text-xs text-zinc-400">
+              Akses konsol manajemen pool akun R2 dan kredensial 1-API S3.
+            </p>
+          </div>
+
+          <!-- SSO Buttons -->
+          <div class="grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onclick="handleLoginSubmit(event)"
+              class="flex items-center justify-center gap-2 py-2 px-3 rounded-md bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-medium text-zinc-200 transition cursor-pointer"
+            >
+              <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
+                <path
+                  d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"
+                />
+              </svg>
+              <span>GitHub</span>
+            </button>
+            <button
+              type="button"
+              onclick="handleLoginSubmit(event)"
+              class="flex items-center justify-center gap-2 py-2 px-3 rounded-md bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-medium text-zinc-200 transition cursor-pointer"
+            >
+              <svg
+                class="w-3.5 h-3.5 text-orange-400"
+                fill="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  d="M16.5 15.5h-9a4.5 4.5 0 01-.44-8.98A6 6 0 0118.7 8.1a3.75 3.75 0 01-2.2 7.4z"
+                />
+              </svg>
+              <span>Cloudflare</span>
+            </button>
+          </div>
+
+          <div class="relative flex items-center py-0.5">
+            <div class="flex-grow border-t border-zinc-800/80"></div>
+            <span
+              class="shrink mx-3 text-[10px] font-mono uppercase text-zinc-600"
+              >or operator email</span
+            >
+            <div class="flex-grow border-t border-zinc-800/80"></div>
+          </div>
+
+          <!-- Email / Password Form -->
+          <form onsubmit="handleLoginSubmit(event)" class="space-y-3.5">
+            <div>
+              <label class="block text-[11px] font-mono text-zinc-400 mb-1.5"
+                >Operator Email</label
+              >
+              <input
+                type="email"
+                required
+                value="ops@r2hub.dev"
+                class="w-full bg-zinc-900/70 border border-zinc-800 focus:border-orange-500/60 rounded-md px-3 py-2 text-xs font-mono text-zinc-100 outline-none transition"
+              />
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="text-[11px] font-mono text-zinc-400"
+                  >Passphrase</label
+                >
+                <span class="text-[11px] font-mono text-zinc-500"
+                  >2FA Enabled</span
+                >
+              </div>
+              <input
+                type="password"
+                required
+                value="••••••••••••••••"
+                class="w-full bg-zinc-900/70 border border-zinc-800 focus:border-orange-500/60 rounded-md px-3 py-2 text-xs font-mono text-zinc-100 outline-none transition"
+              />
+            </div>
+
+            <button
+              type="submit"
+              class="w-full py-2 px-4 rounded-md bg-orange-500 hover:bg-orange-400 text-zinc-950 font-semibold text-xs transition cursor-pointer"
+            >
+              Enter Workbench Console
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <div
+        class="max-w-5xl w-full mx-auto text-center text-[11px] font-mono text-zinc-600"
+      >
+        R2 Hub Gateway • End-to-End Encrypted Credential Vault
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- PAGE 3: MAIN WORKBENCH CONSOLE (Anti-Slop Precision Layout)           -->
+    <!-- ===================================================================== -->
+    <div
+      id="page-app"
+      class="hidden h-screen flex flex-col overflow-hidden bg-[#09090b]"
+    >
+      <!-- TOP HEADER BAR -->
+      <header
+        class="h-13 border-b border-zinc-800/80 bg-zinc-950 px-3.5 sm:px-5 flex items-center justify-between shrink-0 z-30"
+      >
+        <!-- Left: Sidebar Toggle + Brand -->
+        <div class="flex items-center gap-3">
+          <button
+            type="button"
+            onclick="toggleSidebar()"
+            class="p-1.5 rounded-md text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900 border border-transparent hover:border-zinc-800 transition cursor-pointer"
+            title="Toggle Sidebar"
+            aria-label="Toggle Sidebar"
+          >
+            <svg
+              class="w-4 h-4"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M4 6h16M4 12h16M4 18h16"
+              />
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            onclick="navigatePage('landing')"
+            class="flex items-center gap-2 text-left cursor-pointer group"
+            title="Back to Landing Page"
+          >
+            <div
+              class="w-6 h-6 rounded bg-orange-500/15 border border-orange-500/35 flex items-center justify-center text-orange-400 shrink-0"
+            >
+              <svg
+                class="w-3.5 h-3.5"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"
+                />
+              </svg>
+            </div>
+            <span
+              class="font-semibold text-sm tracking-tight text-zinc-100 group-hover:text-white"
+              >R2 Hub</span
+            >
+            <span
+              class="hidden sm:inline-block px-1.5 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-[10px] font-mono text-orange-400"
+            >
+              1-API
+            </span>
+          </button>
+        </div>
+
+        <!-- Right: Single Unified S3 Endpoint Pill + User Avatar Dropdown -->
+        <div class="flex items-center gap-2.5">
+          <div
+            class="flex items-center bg-zinc-900/80 border border-zinc-800 rounded-md p-0.5 pl-2.5"
+          >
+            <span
+              class="w-1.5 h-1.5 rounded-full bg-emerald-400 mr-2 shrink-0"
+              title="Gateway Online"
+            ></span>
+            <span
+              class="hidden lg:inline text-[11px] font-mono text-zinc-500 mr-1.5"
+              >S3:</span
+            >
+            <code class="text-xs font-mono text-zinc-200 select-all"
+              >https://s3.r2hub.dev</code
+            >
+            <span
+              class="hidden sm:inline-flex items-center ml-2 px-1.5 py-0.5 rounded bg-zinc-950 text-[10px] font-mono text-zinc-400 border border-zinc-800 tabular-nums"
+            >
+              3 Nodes
+            </span>
+            <button
+              type="button"
+              onclick="copyText('https://s3.r2hub.dev')"
+              class="ml-1.5 px-2 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-white text-[11px] font-mono transition flex items-center gap-1 cursor-pointer"
+              title="Copy Unified Endpoint"
+            >
+              <svg
+                class="w-3 h-3"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+              >
+                <rect x="9" y="9" width="13" height="13" rx="2" />
+                <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" />
+              </svg>
+              <span class="hidden md:inline">Copy</span>
+            </button>
+          </div>
+
+          <!-- User Avatar Dropdown -->
+          <div class="relative">
+            <button
+              type="button"
+              onclick="toggleCustomDropdown('dd-user-avatar')"
+              class="flex items-center p-0.5 rounded-full bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-zinc-700 transition cursor-pointer focus:outline-none"
+              title="Operator Menu"
+              aria-label="User Menu"
+            >
+              <div
+                class="w-7 h-7 rounded-full bg-orange-500/15 border border-orange-500/30 flex items-center justify-center text-orange-400 text-[11px] font-mono font-semibold"
+              >
+                OP
+              </div>
+            </button>
+
+            <div
+              id="dd-user-avatar"
+              class="custom-dropdown-menu hidden absolute right-0 mt-2 w-52 rounded-lg bg-zinc-900 border border-zinc-800 shadow-2xl shadow-black/90 py-1 z-50"
+            >
+              <div class="px-3 py-2 border-b border-zinc-800/80">
+                <div class="text-xs font-semibold text-zinc-100">
+                  Admin Operator
+                </div>
+                <div
+                  class="text-[11px] font-mono text-zinc-500 truncate mt-0.5"
+                >
+                  ops@r2hub.dev
+                </div>
+              </div>
+
+              <div class="py-1">
+                <button
+                  type="button"
+                  onclick="
+                    openSettingsModal();
+                    closeAllDropdowns();
+                  "
+                  class="w-full px-3 py-1.5 text-left text-xs text-zinc-300 hover:bg-zinc-800 hover:text-zinc-100 flex items-center gap-2 transition cursor-pointer"
+                >
+                  <svg
+                    class="w-3.5 h-3.5 text-zinc-400"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    viewBox="0 0 24 24"
+                  >
+                    <circle cx="12" cy="12" r="3" />
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"
+                    />
+                  </svg>
+                  <span>Settings</span>
+                </button>
+              </div>
+
+              <div class="pt-1 border-t border-zinc-800/80">
+                <button
+                  type="button"
+                  onclick="
+                    closeAllDropdowns();
+                    navigatePage('login');
+                    showToast('Signed out of operator session');
+                  "
+                  class="w-full px-3 py-1.5 text-left text-xs text-rose-400 hover:bg-rose-500/10 flex items-center gap-2 transition cursor-pointer"
+                >
+                  <svg
+                    class="w-3.5 h-3.5"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
+                    />
+                  </svg>
+                  <span>Sign Out</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- WORKSPACE BODY -->
+      <div class="flex-1 flex overflow-hidden relative">
+        <!-- Mobile Backdrop -->
+        <div
+          id="sidebar-backdrop"
+          onclick="toggleSidebar()"
+          class="fixed inset-0 bg-black/65 z-20 hidden md:hidden"
+        ></div>
+
+        <!-- COLLAPSIBLE SIDEBAR (No Settings Button Here) -->
+        <aside
+          id="sidebar"
+          class="fixed md:static inset-y-0 top-13 md:top-0 left-0 z-30 w-56 border-r border-zinc-800/80 bg-zinc-950 p-3 flex flex-col justify-between shrink-0 transform -translate-x-full md:translate-x-0 transition-all duration-200 ease-out overflow-hidden"
+        >
+          <div class="space-y-5 overflow-y-auto">
+            <div class="space-y-0.5">
+              <div
+                class="px-2.5 pb-1.5 text-[10px] font-mono uppercase tracking-wider text-zinc-500"
+              >
+                Storage Pool
+              </div>
+
+              <button
+                type="button"
+                onclick="switchTab('dashboard', this)"
+                class="nav-btn w-full flex items-center justify-between px-2.5 py-1.5 rounded-md bg-zinc-900 text-zinc-100 border border-zinc-800 text-xs font-medium transition cursor-pointer"
+              >
+                <span class="flex items-center gap-2">
+                  <svg
+                    class="w-3.5 h-3.5 text-orange-400 shrink-0"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    viewBox="0 0 24 24"
+                  >
+                    <rect x="3" y="3" width="7" height="7" rx="1" />
+                    <rect x="14" y="3" width="7" height="7" rx="1" />
+                    <rect x="14" y="14" width="7" height="7" rx="1" />
+                    <rect x="3" y="14" width="7" height="7" rx="1" />
+                  </svg>
+                  <span>Gateway Overview</span>
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onclick="switchTab('buckets', this)"
+                class="nav-btn w-full flex items-center justify-between px-2.5 py-1.5 rounded-md text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900/50 border border-transparent text-xs font-medium transition cursor-pointer"
+              >
+                <span class="flex items-center gap-2">
+                  <svg
+                    class="w-3.5 h-3.5 shrink-0"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"
+                    />
+                  </svg>
+                  <span>Virtual Buckets</span>
+                </span>
+                <span
+                  id="sidebar-bucket-count"
+                  class="text-[10px] font-mono text-zinc-500 tabular-nums"
+                  >3</span
+                >
+              </button>
+
+              <button
+                type="button"
+                onclick="switchTab('accounts', this)"
+                class="nav-btn w-full flex items-center justify-between px-2.5 py-1.5 rounded-md text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900/50 border border-transparent text-xs font-medium transition cursor-pointer"
+              >
+                <span class="flex items-center gap-2">
+                  <svg
+                    class="w-3.5 h-3.5 shrink-0"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    viewBox="0 0 24 24"
+                  >
+                    <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" />
+                    <circle cx="9" cy="7" r="4" />
+                    <path d="M23 21v-2a4 4 0 00-3-3.87m-4-12a4 4 0 010 7.75" />
+                  </svg>
+                  <span>R2 Account Pool</span>
+                </span>
+                <span
+                  id="sidebar-account-count"
+                  class="text-[10px] font-mono text-emerald-400 tabular-nums"
+                  >3</span
+                >
+              </button>
+            </div>
+
+            <div class="space-y-0.5">
+              <div
+                class="px-2.5 pb-1.5 text-[10px] font-mono uppercase tracking-wider text-zinc-500"
+              >
+                Unified S3 API
+              </div>
+
+              <button
+                type="button"
+                onclick="switchTab('credentials', this)"
+                class="nav-btn w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900/50 border border-transparent text-xs font-medium transition cursor-pointer"
+              >
+                <svg
+                  class="w-3.5 h-3.5 shrink-0"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 11-7.778 7.778 5.5 5.5 0 017.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"
+                  />
+                </svg>
+                <span>1-API Keys & Routing</span>
+              </button>
+
+              <button
+                type="button"
+                onclick="switchTab('playground', this)"
+                class="nav-btn w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900/50 border border-transparent text-xs font-medium transition cursor-pointer"
+              >
+                <svg
+                  class="w-3.5 h-3.5 shrink-0"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
+                  />
+                </svg>
+                <span>S3 SDK & CLI</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Bottom Pooled Quota Summary -->
+          <div
+            class="p-3 rounded-lg bg-zinc-900/50 border border-zinc-800/80 space-y-2 mt-4"
+          >
+            <div class="flex items-center justify-between text-[11px]">
+              <span class="text-zinc-400">Pooled Quota</span>
+              <span class="text-zinc-200 font-mono tabular-nums"
+                >16.8 / 30 GB</span
+              >
+            </div>
+            <div
+              class="w-full bg-zinc-800 h-1 rounded-full overflow-hidden flex gap-0.5"
+            >
+              <div class="bg-orange-500 h-full w-[28%]"></div>
+              <div class="bg-amber-400 h-full w-[20%]"></div>
+              <div class="bg-emerald-400 h-full w-[8%]"></div>
+            </div>
+            <div
+              class="flex items-center justify-between text-[10px] text-zinc-500 font-mono"
+            >
+              <span>Free Tier</span>
+              <span class="text-emerald-400">$0.00 Egress</span>
+            </div>
+          </div>
+        </aside>
+
+        <!-- MAIN WORKSPACE CONTENT -->
+        <main class="flex-1 overflow-y-auto p-5 sm:p-7 space-y-7 bg-[#09090b]">
+          <!-- VIEW 1: GATEWAY OVERVIEW -->
+          <section id="view-dashboard" class="view-section space-y-6">
+            <div
+              class="flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+            >
+              <div>
+                <h1
+                  class="text-base sm:text-lg font-semibold tracking-tight text-zinc-100"
+                >
+                  Unified S3 Gateway Overview
+                </h1>
+                <p class="text-xs text-zinc-400 mt-0.5">
+                  Agregasi multi-akun Cloudflare R2 dalam satu endpoint
+                  kompatibel S3 & satu pasang API Key.
+                </p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onclick="
+                    runS3Command(
+                      'aws s3 ls --endpoint-url https://s3.r2hub.dev',
+                    )
+                  "
+                  class="px-3 py-1.5 rounded-md bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-medium text-zinc-200 transition cursor-pointer"
+                >
+                  Test S3 Ping
+                </button>
+                <button
+                  type="button"
+                  onclick="openModal('modal-new-bucket')"
+                  class="px-3 py-1.5 rounded-md bg-orange-500 hover:bg-orange-400 text-zinc-950 font-semibold text-xs transition cursor-pointer"
+                >
+                  + Create Virtual Bucket
+                </button>
+              </div>
+            </div>
+
+            <!-- ANTI-SLOP ARCHITECTURAL METRIC STRIP (Hairline Divided, No Card-itis) -->
+            <div
+              class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 rounded-lg border border-zinc-800/90 bg-zinc-900/25 divide-y sm:divide-y-0 sm:divide-x divide-zinc-800/80"
+            >
+              <div class="p-4">
+                <div
+                  class="flex items-center justify-between text-[11px] font-mono text-zinc-500"
+                >
+                  <span>POOLED STORAGE</span>
+                  <span class="text-orange-400">56%</span>
+                </div>
+                <div
+                  class="mt-2 text-xl font-semibold text-zinc-100 tabular-nums"
+                >
+                  16.8
+                  <span class="text-xs font-normal text-zinc-500">/ 30 GB</span>
+                </div>
+                <div class="mt-1 text-[11px] text-zinc-500 font-mono">
+                  3 × 10 GB Free Quota
+                </div>
+              </div>
+
+              <div class="p-4">
+                <div
+                  class="flex items-center justify-between text-[11px] font-mono text-zinc-500"
+                >
+                  <span>CLASS A / B OPS</span>
+                  <span class="text-emerald-400">FREE TIER</span>
+                </div>
+                <div
+                  class="mt-2 text-xl font-semibold text-zinc-100 tabular-nums"
+                >
+                  412.8K
+                  <span class="text-xs font-normal text-zinc-500">req/mo</span>
+                </div>
+                <div class="mt-1 text-[11px] text-zinc-500 font-mono">
+                  Cap: 3.0M A / 30M B
+                </div>
+              </div>
+
+              <div class="p-4">
+                <div
+                  class="flex items-center justify-between text-[11px] font-mono text-zinc-500"
+                >
+                  <span>EDGE LATENCY</span>
+                  <span class="text-emerald-400">SIN-01</span>
+                </div>
+                <div
+                  class="mt-2 text-xl font-semibold text-zinc-100 tabular-nums"
+                >
+                  14 ms
+                </div>
+                <div class="mt-1 text-[11px] text-zinc-500 font-mono">
+                  p95 Gateway Overhead: 2ms
+                </div>
+              </div>
+
+              <div class="p-4">
+                <div
+                  class="flex items-center justify-between text-[11px] font-mono text-zinc-500"
+                >
+                  <span>VIRTUAL BUCKETS</span>
+                  <span class="text-zinc-400">ACTIVE</span>
+                </div>
+                <div
+                  class="mt-2 text-xl font-semibold text-zinc-100 tabular-nums"
+                >
+                  3 Unified
+                </div>
+                <div class="mt-1 text-[11px] text-zinc-500 font-mono">
+                  Auto-Spillover Armed
+                </div>
+              </div>
+            </div>
+
+            <!-- TWO-COLUMN WORKBENCH: ACCOUNT POOL + LIVE ROUTING CONSOLE -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+              <!-- Left (4 cols): Account Pool Health -->
+              <div
+                class="lg:col-span-4 rounded-lg border border-zinc-800/90 bg-zinc-900/20 flex flex-col"
+              >
+                <div
+                  class="px-4 py-2.5 border-b border-zinc-800/80 flex items-center justify-between"
+                >
+                  <span
+                    class="text-[11px] font-mono uppercase tracking-wider text-zinc-400"
+                    >Account Pool Health</span
+                  >
+                  <span class="text-[11px] font-mono text-emerald-400"
+                    >3/3 Online</span
+                  >
+                </div>
+                <div class="divide-y divide-zinc-800/70">
+                  <div class="px-4 py-3 flex items-center justify-between">
+                    <div class="border-l-2 border-orange-500 pl-2.5">
+                      <div class="text-xs font-medium text-zinc-100">
+                        CF-Prod-01
+                      </div>
+                      <div
+                        class="text-[11px] font-mono text-zinc-500 mt-0.5 tabular-nums"
+                      >
+                        8.4 / 10.0 GB • Priority 1
+                      </div>
+                    </div>
+                    <span class="text-xs font-mono text-zinc-300 tabular-nums"
+                      >84%</span
+                    >
+                  </div>
+
+                  <div class="px-4 py-3 flex items-center justify-between">
+                    <div class="border-l-2 border-amber-400 pl-2.5">
+                      <div class="text-xs font-medium text-zinc-100">
+                        CF-Media-02
+                      </div>
+                      <div
+                        class="text-[11px] font-mono text-zinc-500 mt-0.5 tabular-nums"
+                      >
+                        6.1 / 10.0 GB • Priority 2
+                      </div>
+                    </div>
+                    <span class="text-xs font-mono text-zinc-300 tabular-nums"
+                      >61%</span
+                    >
+                  </div>
+
+                  <div class="px-4 py-3 flex items-center justify-between">
+                    <div class="border-l-2 border-emerald-400 pl-2.5">
+                      <div class="text-xs font-medium text-zinc-100">
+                        CF-Backup-03
+                      </div>
+                      <div
+                        class="text-[11px] font-mono text-zinc-500 mt-0.5 tabular-nums"
+                      >
+                        2.3 / 10.0 GB • Spillover
+                      </div>
+                    </div>
+                    <span class="text-xs font-mono text-zinc-300 tabular-nums"
+                      >23%</span
+                    >
+                  </div>
+                </div>
+              </div>
+
+              <!-- Right (8 cols): Live S3 Request Routing Stream -->
+              <div
+                class="lg:col-span-8 rounded-lg bg-zinc-950 border border-zinc-800/90 flex flex-col overflow-hidden"
+              >
+                <div
+                  class="px-3.5 py-2 border-b border-zinc-800/80 bg-zinc-900/40 flex items-center justify-between"
+                >
+                  <span class="text-[11px] font-mono text-zinc-400"
+                    >s3-gateway — live routing trace</span
+                  >
+                  <button
+                    type="button"
+                    onclick="
+                      document.getElementById('terminal-log').innerHTML = ''
+                    "
+                    class="text-[11px] font-mono text-zinc-500 hover:text-zinc-300 cursor-pointer"
+                  >
+                    Clear
+                  </button>
+                </div>
+
+                <div
+                  id="terminal-log"
+                  class="p-3.5 font-mono text-xs space-y-1.5 h-48 overflow-y-auto text-zinc-300"
+                >
+                  <div>
+                    <span class="text-emerald-400">200 PUT</span>
+                    <span class="text-zinc-300"
+                      >/app-assets/avatars/usr_992.webp</span
+                    >
+                    <span class="text-zinc-500">→ routed to</span>
+                    <span class="text-orange-400">[CF-Media-02]</span>
+                    <span class="text-zinc-500">(11ms)</span>
+                  </div>
+                  <div>
+                    <span class="text-emerald-400">200 GET</span>
+                    <span class="text-zinc-300"
+                      >/invoices-pdf/2026/INV-8841.pdf</span
+                    >
+                    <span class="text-zinc-500">→ routed to</span>
+                    <span class="text-orange-400">[CF-Prod-01]</span>
+                    <span class="text-zinc-500">(8ms)</span>
+                  </div>
+                  <div>
+                    <span class="text-amber-400">307 ROUTE</span>
+                    <span class="text-zinc-300"
+                      >/db-snapshots/dump_nov29.sql.gz</span
+                    >
+                    <span class="text-zinc-500"
+                      >→ quota threshold, shifted to</span
+                    >
+                    <span class="text-emerald-400">[CF-Backup-03]</span>
+                  </div>
+                  <div>
+                    <span class="text-emerald-400">200 HEAD</span>
+                    <span class="text-zinc-300">/public-cdn/bundle.v4.js</span>
+                    <span class="text-zinc-500">→ cache hit</span>
+                    <span class="text-orange-400">[CF-Media-02]</span>
+                    <span class="text-zinc-500">(4ms)</span>
+                  </div>
+                </div>
+
+                <form
+                  onsubmit="handleCustomCommand(event)"
+                  class="border-t border-zinc-800/80 px-3 py-2 flex items-center gap-2 bg-zinc-900/20"
+                >
+                  <span class="text-orange-400 font-mono text-xs">s3&gt;</span>
+                  <input
+                    id="cmd-input"
+                    type="text"
+                    placeholder="Ketik perintah S3 CLI (mis. aws s3 ls s3://app-assets/) lalu Enter..."
+                    class="bg-transparent border-none outline-none text-xs font-mono text-zinc-100 w-full placeholder:text-zinc-600"
+                  />
+                </form>
+              </div>
+            </div>
+          </section>
+
+          <!-- VIEW 2: VIRTUAL BUCKETS -->
+          <section id="view-buckets" class="view-section hidden space-y-5">
+            <div
+              class="flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            >
+              <div>
+                <h1
+                  class="text-base sm:text-lg font-semibold tracking-tight text-zinc-100"
+                >
+                  Virtual Buckets
+                </h1>
+                <p class="text-xs text-zinc-400 mt-0.5">
+                  Namespace S3 tunggal yang dipetakan ke satu atau seluruh pool
+                  akun Cloudflare R2.
+                </p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button
+                  type="button"
+                  onclick="openModal('modal-upload-object')"
+                  class="px-3 py-1.5 rounded-md bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-medium text-zinc-200 transition cursor-pointer"
+                >
+                  Upload Object
+                </button>
+                <button
+                  type="button"
+                  onclick="openModal('modal-new-bucket')"
+                  class="px-3 py-1.5 rounded-md bg-orange-500 hover:bg-orange-400 text-zinc-950 font-semibold text-xs transition cursor-pointer"
+                >
+                  + New Bucket
+                </button>
+              </div>
+            </div>
+
+            <div
+              class="rounded-lg border border-zinc-800/90 bg-zinc-900/20 overflow-x-auto"
+            >
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr
+                    class="border-b border-zinc-800/80 text-zinc-500 font-mono text-[11px] bg-zinc-900/40"
+                  >
+                    <th class="py-2.5 px-4 font-medium">Virtual Bucket</th>
+                    <th class="py-2.5 px-4 font-medium">Target R2 Pool</th>
+                    <th class="py-2.5 px-4 font-medium">Routing Rule</th>
+                    <th class="py-2.5 px-4 font-medium">Size / Objects</th>
+                    <th class="py-2.5 px-4 font-medium text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody
+                  id="buckets-table-body"
+                  class="divide-y divide-zinc-800/70 font-mono tabular-nums"
+                >
+                  <tr class="hover:bg-zinc-900/40 transition">
+                    <td class="py-3 px-4 text-zinc-100 font-semibold">
+                      s3://app-assets
+                    </td>
+                    <td class="py-3 px-4">
+                      <span
+                        class="px-2 py-0.5 rounded bg-orange-500/10 border border-orange-500/20 text-orange-400 text-[10px]"
+                        >CF-Media-02</span
+                      >
+                    </td>
+                    <td class="py-3 px-4 text-zinc-400">Direct Pinning</td>
+                    <td class="py-3 px-4 text-zinc-300">6.1 GB (14,209)</td>
+                    <td class="py-3 px-4 text-right">
+                      <button
+                        type="button"
+                        onclick="showToast('Browsing s3://app-assets')"
+                        class="text-orange-400 hover:underline cursor-pointer"
+                      >
+                        Browse
+                      </button>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-zinc-900/40 transition">
+                    <td class="py-3 px-4 text-zinc-100 font-semibold">
+                      s3://user-uploads
+                    </td>
+                    <td class="py-3 px-4">
+                      <span
+                        class="px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[10px]"
+                        >All Pool (3 Acc)</span
+                      >
+                    </td>
+                    <td class="py-3 px-4 text-zinc-400">Least-Used Quota</td>
+                    <td class="py-3 px-4 text-zinc-300">8.4 GB (42,810)</td>
+                    <td class="py-3 px-4 text-right">
+                      <button
+                        type="button"
+                        onclick="showToast('Browsing s3://user-uploads')"
+                        class="text-orange-400 hover:underline cursor-pointer"
+                      >
+                        Browse
+                      </button>
+                    </td>
+                  </tr>
+                  <tr class="hover:bg-zinc-900/40 transition">
+                    <td class="py-3 px-4 text-zinc-100 font-semibold">
+                      s3://db-backups
+                    </td>
+                    <td class="py-3 px-4">
+                      <span
+                        class="px-2 py-0.5 rounded bg-zinc-800 border border-zinc-700 text-zinc-300 text-[10px]"
+                        >CF-Backup-03</span
+                      >
+                    </td>
+                    <td class="py-3 px-4 text-zinc-400">Prefix Sharding</td>
+                    <td class="py-3 px-4 text-zinc-300">2.3 GB (92)</td>
+                    <td class="py-3 px-4 text-right">
+                      <button
+                        type="button"
+                        onclick="showToast('Browsing s3://db-backups')"
+                        class="text-orange-400 hover:underline cursor-pointer"
+                      >
+                        Browse
+                      </button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- VIEW 3: R2 ACCOUNT POOL -->
+          <section id="view-accounts" class="view-section hidden space-y-5">
+            <div class="flex items-center justify-between">
+              <div>
+                <h1
+                  class="text-base sm:text-lg font-semibold tracking-tight text-zinc-100"
+                >
+                  Connected R2 Accounts
+                </h1>
+                <p class="text-xs text-zinc-400 mt-0.5">
+                  Node Cloudflare R2 yang digabungkan di balik satu endpoint S3.
+                </p>
+              </div>
+              <button
+                type="button"
+                onclick="openModal('modal-add-account')"
+                class="px-3 py-1.5 rounded-md bg-orange-500 hover:bg-orange-400 text-zinc-950 font-semibold text-xs transition cursor-pointer"
+              >
+                + Add R2 Account
+              </button>
+            </div>
+
+            <div
+              id="accounts-grid"
+              class="grid grid-cols-1 md:grid-cols-3 gap-4"
+            >
+              <div
+                class="p-4 rounded-lg bg-zinc-900/30 border border-zinc-800/90 space-y-3"
+              >
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-semibold text-zinc-100"
+                    >CF-Prod-01</span
+                  >
+                  <span class="text-[10px] font-mono text-emerald-400"
+                    >● Connected</span
+                  >
+                </div>
+                <div class="text-[11px] font-mono text-zinc-500">
+                  ID: 89f1c4b2...e8102a9c
+                </div>
+                <div>
+                  <div
+                    class="flex justify-between text-[11px] font-mono mb-1 tabular-nums"
+                  >
+                    <span class="text-zinc-400">Free Storage</span>
+                    <span class="text-zinc-200">8.4 / 10.0 GB</span>
+                  </div>
+                  <div
+                    class="w-full bg-zinc-800 h-1 rounded-full overflow-hidden"
+                  >
+                    <div class="bg-orange-500 h-full w-[84%]"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div
+                class="p-4 rounded-lg bg-zinc-900/30 border border-zinc-800/90 space-y-3"
+              >
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-semibold text-zinc-100"
+                    >CF-Media-02</span
+                  >
+                  <span class="text-[10px] font-mono text-emerald-400"
+                    >● Connected</span
+                  >
+                </div>
+                <div class="text-[11px] font-mono text-zinc-500">
+                  ID: 41b7a9d0...3c119e01
+                </div>
+                <div>
+                  <div
+                    class="flex justify-between text-[11px] font-mono mb-1 tabular-nums"
+                  >
+                    <span class="text-zinc-400">Free Storage</span>
+                    <span class="text-zinc-200">6.1 / 10.0 GB</span>
+                  </div>
+                  <div
+                    class="w-full bg-zinc-800 h-1 rounded-full overflow-hidden"
+                  >
+                    <div class="bg-amber-400 h-full w-[61%]"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div
+                class="p-4 rounded-lg bg-zinc-900/30 border border-zinc-800/90 space-y-3"
+              >
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-semibold text-zinc-100"
+                    >CF-Backup-03</span
+                  >
+                  <span class="text-[10px] font-mono text-emerald-400"
+                    >● Connected</span
+                  >
+                </div>
+                <div class="text-[11px] font-mono text-zinc-500">
+                  ID: 93d2e8f1...0a457f44
+                </div>
+                <div>
+                  <div
+                    class="flex justify-between text-[11px] font-mono mb-1 tabular-nums"
+                  >
+                    <span class="text-zinc-400">Free Storage</span>
+                    <span class="text-zinc-200">2.3 / 10.0 GB</span>
+                  </div>
+                  <div
+                    class="w-full bg-zinc-800 h-1 rounded-full overflow-hidden"
+                  >
+                    <div class="bg-emerald-400 h-full w-[23%]"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- VIEW 4: 1-API KEYS & ROUTING -->
+          <section id="view-credentials" class="view-section hidden space-y-5">
+            <div class="flex items-center justify-between">
+              <div>
+                <h1
+                  class="text-base sm:text-lg font-semibold tracking-tight text-zinc-100"
+                >
+                  1-API Keys & Routing Policy
+                </h1>
+                <p class="text-xs text-zinc-400 mt-0.5">
+                  Gunakan satu pasang Access Key & Secret Key ini di AWS SDK,
+                  MinIO, atau rclone.
+                </p>
+              </div>
+              <button
+                type="button"
+                onclick="generateNewApiKeyModal()"
+                class="px-3.5 py-1.5 rounded-md bg-orange-500 hover:bg-orange-400 text-zinc-950 font-semibold text-xs transition cursor-pointer"
+              >
+                Generate S3 Key
+              </button>
+            </div>
+
+            <div
+              class="p-4 sm:p-5 rounded-lg bg-zinc-900/25 border border-zinc-800/90 space-y-4"
+            >
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                <div>
+                  <label
+                    class="block text-[11px] font-mono text-zinc-400 mb-1.5"
+                    >Unified S3 Endpoint URL</label
+                  >
+                  <div
+                    class="flex items-center justify-between bg-zinc-950 border border-zinc-800 rounded-md px-3 py-2 text-xs font-mono text-zinc-200"
+                  >
+                    <span>https://s3.r2hub.dev</span>
+                    <button
+                      type="button"
+                      onclick="copyText('https://s3.r2hub.dev')"
+                      class="text-orange-400 hover:underline text-[11px] cursor-pointer"
+                    >
+                      Copy
+                    </button>
+                  </div>
+                </div>
+                <div>
+                  <label
+                    class="block text-[11px] font-mono text-zinc-400 mb-1.5"
+                    >Master Access Key ID</label
+                  >
+                  <div
+                    class="flex items-center justify-between bg-zinc-950 border border-zinc-800 rounded-md px-3 py-2 text-xs font-mono text-zinc-200"
+                  >
+                    <span>R2HUB_LIVE_98A7F2C104E9</span>
+                    <button
+                      type="button"
+                      onclick="copyText('R2HUB_LIVE_98A7F2C104E9')"
+                      class="text-orange-400 hover:underline text-[11px] cursor-pointer"
+                    >
+                      Copy
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div
+                class="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-3 border-t border-zinc-800/80"
+              >
+                <div class="relative">
+                  <label
+                    class="block text-[11px] font-mono text-zinc-400 mb-1.5"
+                    >Write Routing Strategy</label
+                  >
+                  <button
+                    type="button"
+                    onclick="toggleCustomDropdown('dd-strategy')"
+                    class="w-full flex items-center justify-between bg-zinc-950 hover:bg-zinc-900 border border-zinc-800 rounded-md px-3 py-2 text-xs text-zinc-200 transition cursor-pointer"
+                  >
+                    <span id="val-strategy" class="truncate"
+                      >Least-Used Free Tier</span
+                    >
+                    <svg
+                      class="w-3.5 h-3.5 text-zinc-500 shrink-0 ml-2"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="M19 9l-7 7-7-7"
+                      />
+                    </svg>
+                  </button>
+                  <div
+                    id="dd-strategy"
+                    class="custom-dropdown-menu hidden absolute left-0 right-0 mt-1 rounded-lg bg-zinc-900 border border-zinc-800 shadow-2xl py-1 z-40"
+                  >
+                    <button
+                      type="button"
+                      onclick="
+                        selectOption('val-strategy', 'Least-Used Free Tier')
+                      "
+                      class="w-full px-3 py-1.5 text-left text-xs text-orange-400 hover:bg-zinc-800 transition"
+                    >
+                      Least-Used Free Tier
+                    </button>
+                    <button
+                      type="button"
+                      onclick="
+                        selectOption(
+                          'val-strategy',
+                          'Bucket-to-Account Pinning',
+                        )
+                      "
+                      class="w-full px-3 py-1.5 text-left text-xs text-zinc-300 hover:bg-zinc-800 transition"
+                    >
+                      Bucket-to-Account Pinning
+                    </button>
+                    <button
+                      type="button"
+                      onclick="
+                        selectOption('val-strategy', 'Consistent Hash Sharding')
+                      "
+                      class="w-full px-3 py-1.5 text-left text-xs text-zinc-300 hover:bg-zinc-800 transition"
+                    >
+                      Consistent Hash Sharding
+                    </button>
+                  </div>
+                </div>
+
+                <div class="relative">
+                  <label
+                    class="block text-[11px] font-mono text-zinc-400 mb-1.5"
+                    >Free-Tier Safety Cap</label
+                  >
+                  <button
+                    type="button"
+                    onclick="toggleCustomDropdown('dd-cap')"
+                    class="w-full flex items-center justify-between bg-zinc-950 hover:bg-zinc-900 border border-zinc-800 rounded-md px-3 py-2 text-xs text-zinc-200 transition cursor-pointer"
+                  >
+                    <span id="val-cap" class="truncate"
+                      >9.5 GB / Account (Safe)</span
+                    >
+                    <svg
+                      class="w-3.5 h-3.5 text-zinc-500 shrink-0 ml-2"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="M19 9l-7 7-7-7"
+                      />
+                    </svg>
+                  </button>
+                  <div
+                    id="dd-cap"
+                    class="custom-dropdown-menu hidden absolute left-0 right-0 mt-1 rounded-lg bg-zinc-900 border border-zinc-800 shadow-2xl py-1 z-40"
+                  >
+                    <button
+                      type="button"
+                      onclick="
+                        selectOption('val-cap', '9.5 GB / Account (Safe)')
+                      "
+                      class="w-full px-3 py-1.5 text-left text-xs text-orange-400 hover:bg-zinc-800 transition"
+                    >
+                      9.5 GB / Account (Safe)
+                    </button>
+                    <button
+                      type="button"
+                      onclick="
+                        selectOption('val-cap', '9.9 GB / Account (Max)')
+                      "
+                      class="w-full px-3 py-1.5 text-left text-xs text-zinc-300 hover:bg-zinc-800 transition"
+                    >
+                      9.9 GB / Account (Max)
+                    </button>
+                    <button
+                      type="button"
+                      onclick="
+                        selectOption('val-cap', 'Unlimited (Pay-as-you-go)')
+                      "
+                      class="w-full px-3 py-1.5 text-left text-xs text-zinc-300 hover:bg-zinc-800 transition"
+                    >
+                      Unlimited (Pay-as-you-go)
+                    </button>
+                  </div>
+                </div>
+
+                <div class="relative">
+                  <label
+                    class="block text-[11px] font-mono text-zinc-400 mb-1.5"
+                    >S3 Region Signature</label
+                  >
+                  <button
+                    type="button"
+                    onclick="toggleCustomDropdown('dd-region')"
+                    class="w-full flex items-center justify-between bg-zinc-950 hover:bg-zinc-900 border border-zinc-800 rounded-md px-3 py-2 text-xs text-zinc-200 transition cursor-pointer"
+                  >
+                    <span id="val-region" class="truncate"
+                      >auto (Global Edge)</span
+                    >
+                    <svg
+                      class="w-3.5 h-3.5 text-zinc-500 shrink-0 ml-2"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="M19 9l-7 7-7-7"
+                      />
+                    </svg>
+                  </button>
+                  <div
+                    id="dd-region"
+                    class="custom-dropdown-menu hidden absolute left-0 right-0 mt-1 rounded-lg bg-zinc-900 border border-zinc-800 shadow-2xl py-1 z-40"
+                  >
+                    <button
+                      type="button"
+                      onclick="selectOption('val-region', 'auto (Global Edge)')"
+                      class="w-full px-3 py-1.5 text-left text-xs text-orange-400 hover:bg-zinc-800 transition"
+                    >
+                      auto (Global Edge)
+                    </button>
+                    <button
+                      type="button"
+                      onclick="
+                        selectOption('val-region', 'apac (Asia Pacific)')
+                      "
+                      class="w-full px-3 py-1.5 text-left text-xs text-zinc-300 hover:bg-zinc-800 transition"
+                    >
+                      apac (Asia Pacific)
+                    </button>
+                    <button
+                      type="button"
+                      onclick="
+                        selectOption(
+                          'val-region',
+                          'wnam (Western North America)',
+                        )
+                      "
+                      class="w-full px-3 py-1.5 text-left text-xs text-zinc-300 hover:bg-zinc-800 transition"
+                    >
+                      wnam (Western NA)
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- VIEW 5: S3 SDK & CLI -->
+          <section id="view-playground" class="view-section hidden space-y-5">
+            <div>
+              <h1
+                class="text-base sm:text-lg font-semibold tracking-tight text-zinc-100"
+              >
+                1-API Integration Snippet
+              </h1>
+              <p class="text-xs text-zinc-400 mt-0.5">
+                Konfigurasi AWS SDK v3 dan rclone untuk mengakses seluruh pool
+                akun R2 melalui satu endpoint.
+              </p>
+            </div>
+
+            <div
+              class="rounded-lg bg-zinc-950 border border-zinc-800/90 overflow-hidden"
+            >
+              <div
+                class="px-4 py-2 border-b border-zinc-800/80 bg-zinc-900/40 flex items-center justify-between"
+              >
+                <span class="text-[11px] font-mono text-zinc-400"
+                  >s3-client.ts</span
+                >
+                <button
+                  type="button"
+                  onclick="
+                    copyText(
+                      'const s3 = new S3Client({ region: \'auto\', endpoint: \'https://s3.r2hub.dev\' });',
+                    )
+                  "
+                  class="text-[11px] font-mono text-orange-400 hover:underline cursor-pointer"
+                >
+                  Copy Code
+                </button>
+              </div>
+              <pre
+                class="p-4 font-mono text-xs text-zinc-300 overflow-x-auto leading-relaxed"
+              ><code><span class="text-zinc-500">// Satu klien S3 untuk semua akun Cloudflare R2 yang terhubung</span>
+<span class="text-orange-400">import</span> { S3Client } <span class="text-orange-400">from</span> <span class="text-emerald-400">"@aws-sdk/client-s3"</span>;
+
+<span class="text-orange-400">const</span> r2Hub = <span class="text-orange-400">new</span> S3Client({
+  region: <span class="text-emerald-400">"auto"</span>,
+  endpoint: <span class="text-emerald-400">"https://s3.r2hub.dev"</span>,
+  credentials: {
+    accessKeyId: <span class="text-emerald-400">"R2HUB_LIVE_98A7F2C104E9"</span>,
+    secretAccessKey: process.env.R2HUB_SECRET_KEY,
+  },
+});</code></pre>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- SPLIT-SIDEBAR SETTINGS MODAL (LARGE, MINIMAL, NO FOOTER)              -->
+    <!-- ===================================================================== -->
+    <div
+      id="settings-modal"
+      class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 sm:p-6 bg-black/75 backdrop-blur-sm"
+    >
+      <div
+        class="w-full max-w-4xl h-[580px] max-h-[88vh] rounded-xl bg-zinc-950 border border-zinc-800 shadow-2xl shadow-black/95 flex flex-col sm:flex-row overflow-hidden"
+      >
+        <!-- Left Modal Sidebar -->
+        <aside
+          class="w-full sm:w-56 border-b sm:border-b-0 sm:border-r border-zinc-800/80 bg-zinc-900/25 p-3.5 flex flex-row sm:flex-col justify-start shrink-0 overflow-x-auto sm:overflow-visible"
+        >
+          <div class="flex sm:flex-col gap-1 w-full">
+            <div
+              class="hidden sm:flex items-center justify-between px-2.5 pt-1 pb-3"
+            >
+              <span class="text-xs font-semibold tracking-tight text-zinc-200"
+                >Settings</span
+              >
+              <span
+                class="inline-flex items-center gap-1 text-[10px] font-mono text-emerald-400"
+              >
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                <span id="autosave-text">Saved</span>
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onclick="switchSettingsSection('general', this)"
+              class="settings-nav-btn flex items-center gap-2.5 px-3 py-2 rounded-md bg-zinc-800/90 text-zinc-100 text-xs font-medium transition cursor-pointer whitespace-nowrap"
+            >
+              <svg
+                class="w-3.5 h-3.5 text-orange-400 shrink-0"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                viewBox="0 0 24 24"
+              >
+                <circle cx="12" cy="12" r="3" />
+                <path
+                  d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"
+                />
+              </svg>
+              <span>General</span>
+            </button>
+
+            <button
+              type="button"
+              onclick="switchSettingsSection('routing', this)"
+              class="settings-nav-btn flex items-center gap-2.5 px-3 py-2 rounded-md text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900/60 text-xs font-medium transition cursor-pointer whitespace-nowrap"
+            >
+              <svg
+                class="w-3.5 h-3.5 shrink-0"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                viewBox="0 0 24 24"
+              >
+                <path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5" />
+              </svg>
+              <span>Pool & Routing</span>
+            </button>
+
+            <button
+              type="button"
+              onclick="switchSettingsSection('security', this)"
+              class="settings-nav-btn flex items-center gap-2.5 px-3 py-2 rounded-md text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900/60 text-xs font-medium transition cursor-pointer whitespace-nowrap"
+            >
+              <svg
+                class="w-3.5 h-3.5 shrink-0"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                viewBox="0 0 24 24"
+              >
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              </svg>
+              <span>Security</span>
+            </button>
+
+            <button
+              type="button"
+              onclick="switchSettingsSection('system', this)"
+              class="settings-nav-btn flex items-center gap-2.5 px-3 py-2 rounded-md text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900/60 text-xs font-medium transition cursor-pointer whitespace-nowrap"
+            >
+              <svg
+                class="w-3.5 h-3.5 shrink-0"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                viewBox="0 0 24 24"
+              >
+                <ellipse cx="12" cy="5" rx="9" ry="3" />
+                <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3" />
+                <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" />
+              </svg>
+              <span>Index & Logs</span>
+            </button>
+          </div>
+        </aside>
+
+        <!-- Right Modal Content -->
+        <div class="flex-1 flex flex-col min-w-0">
+          <div
+            class="px-6 py-3.5 border-b border-zinc-800/70 flex items-center justify-between shrink-0"
+          >
+            <div class="flex items-center gap-2">
+              <h3
+                id="settings-section-title"
+                class="text-sm font-semibold text-zinc-100"
+              >
+                General
+              </h3>
+              <span
+                class="sm:hidden inline-flex items-center gap-1 text-[10px] font-mono text-emerald-400"
+              >
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                <span id="autosave-text-mobile">Saved</span>
+              </span>
+            </div>
+            <button
+              type="button"
+              onclick="closeSettingsModal()"
+              class="p-1.5 rounded-md text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900 transition cursor-pointer"
+              aria-label="Close Settings"
+            >
+              <svg
+                class="w-4 h-4"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M6 18L18 6M6 6l12 12"
+                />
+              </svg>
+            </button>
+          </div>
+
+          <div class="p-6 overflow-y-auto flex-1">
+            <!-- SECTION 1: GENERAL -->
+            <div id="settings-panel-general" class="settings-panel space-y-5">
+              <div>
+                <label class="block text-[11px] font-mono text-zinc-400 mb-1.5"
+                  >Unified Gateway Domain (CNAME)</label
+                >
+                <input
+                  type="text"
+                  value="s3.r2hub.dev"
+                  oninput="triggerAutoSave()"
+                  class="w-full bg-zinc-900/80 border border-zinc-800 focus:border-orange-500/50 rounded-md px-3 py-2 text-xs font-mono text-zinc-100 outline-none transition"
+                />
+                <p class="text-[11px] text-zinc-500 mt-1">
+                  Satu endpoint global yang melayani seluruh pool akun
+                  Cloudflare R2.
+                </p>
+              </div>
+
+              <div class="relative">
+                <label class="block text-[11px] font-mono text-zinc-400 mb-1.5"
+                  >S3 Addressing Style</label
+                >
+                <button
+                  type="button"
+                  onclick="toggleCustomDropdown('dd-modal-addr')"
+                  class="w-full flex items-center justify-between bg-zinc-900/80 hover:bg-zinc-900 border border-zinc-800 rounded-md px-3 py-2 text-xs text-zinc-200 transition cursor-pointer"
+                >
+                  <span id="val-modal-addr" class="truncate"
+                    >Virtual-Hosted & Path-Style</span
+                  >
+                  <svg
+                    class="w-3.5 h-3.5 text-zinc-500 shrink-0 ml-2"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      d="M19 9l-7 7-7-7"
+                    />
+                  </svg>
+                </button>
+                <div
+                  id="dd-modal-addr"
+                  class="custom-dropdown-menu hidden absolute left-0 right-0 mt-1 rounded-lg bg-zinc-900 border border-zinc-800 shadow-2xl py-1 z-50"
+                >
+                  <button
+                    type="button"
+                    onclick="
+                      selectOption(
+                        'val-modal-addr',
+                        'Virtual-Hosted & Path-Style',
+                      )
+                    "
+                    class="w-full px-3 py-1.5 text-left text-xs text-orange-400 hover:bg-zinc-800 transition"
+                  >
+                    Virtual-Hosted & Path-Style
+                  </button>
+                  <button
+                    type="button"
+                    onclick="selectOption('val-modal-addr', 'Path-Style Only')"
+                    class="w-full px-3 py-1.5 text-left text-xs text-zinc-300 hover:bg-zinc-800 transition"
+                  >
+                    Path-Style Only
+                  </button>
+                  <button
+                    type="button"
+                    onclick="
+                      selectOption('val-modal-addr', 'Virtual-Hosted Only')
+                    "
+                    class="w-full px-3 py-1.5 text-left text-xs text-zinc-300 hover:bg-zinc-800 transition"
+                  >
+                    Virtual-Hosted Only
+                  </button>
+                </div>
+              </div>
+
+              <div
+                class="flex items-center justify-between pt-3 border-t border-zinc-800/70"
+              >
+                <div>
+                  <div class="text-xs font-medium text-zinc-200">
+                    Edge Cache Headers
+                  </div>
+                  <div class="text-[11px] text-zinc-500">
+                    Teruskan header Cache-Control ke Cloudflare CDN.
+                  </div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked
+                  onchange="triggerAutoSave()"
+                  class="accent-orange-500 w-4 h-4 rounded cursor-pointer"
+                />
+              </div>
+            </div>
+
+            <!-- SECTION 2: POOL & ROUTING -->
+            <div
+              id="settings-panel-routing"
+              class="settings-panel hidden space-y-5"
+            >
+              <div class="flex items-center justify-between">
+                <div class="pr-4">
+                  <div class="text-xs font-medium text-zinc-200">
+                    Auto-Spillover on Free-Tier Limit
+                  </div>
+                  <div class="text-[11px] text-zinc-500">
+                    Alihkan upload otomatis ke akun R2 berikutnya saat kuota 9.5
+                    GB tercapai.
+                  </div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked
+                  onchange="triggerAutoSave()"
+                  class="accent-orange-500 w-4 h-4 rounded cursor-pointer shrink-0"
+                />
+              </div>
+
+              <div
+                class="flex items-center justify-between pt-3 border-t border-zinc-800/70"
+              >
+                <div class="pr-4">
+                  <div class="text-xs font-medium text-zinc-200">
+                    Automatic Failover Retry
+                  </div>
+                  <div class="text-[11px] text-zinc-500">
+                    Ulangi request ke node akun cadangan jika terjadi timeout.
+                  </div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked
+                  onchange="triggerAutoSave()"
+                  class="accent-orange-500 w-4 h-4 rounded cursor-pointer shrink-0"
+                />
+              </div>
+
+              <div class="pt-3 border-t border-zinc-800/70">
+                <label class="block text-[11px] font-mono text-zinc-400 mb-1.5"
+                  >Per-Account Soft Quota Cap (GB)</label
+                >
+                <input
+                  type="number"
+                  step="0.5"
+                  min="1"
+                  max="10"
+                  value="9.5"
+                  oninput="triggerAutoSave()"
+                  class="w-32 bg-zinc-900/80 border border-zinc-800 focus:border-orange-500/50 rounded-md px-3 py-1.5 text-xs font-mono text-zinc-100 outline-none transition tabular-nums"
+                />
+              </div>
+            </div>
+
+            <!-- SECTION 3: SECURITY -->
+            <div
+              id="settings-panel-security"
+              class="settings-panel hidden space-y-5"
+            >
+              <div class="flex items-center justify-between">
+                <div class="pr-4">
+                  <div class="text-xs font-medium text-zinc-200">
+                    Enforce AWS Signature V4
+                  </div>
+                  <div class="text-[11px] text-zinc-500">
+                    Tolak request S3 tanpa tanda tangan kriptografi v4 yang
+                    valid.
+                  </div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked
+                  onchange="triggerAutoSave()"
+                  class="accent-orange-500 w-4 h-4 rounded cursor-pointer shrink-0"
+                />
+              </div>
+
+              <div
+                class="flex items-center justify-between pt-3 border-t border-zinc-800/70"
+              >
+                <div class="pr-4">
+                  <div class="text-xs font-medium text-zinc-200">
+                    Presigned URL Proxy
+                  </div>
+                  <div class="text-[11px] text-zinc-500">
+                    Gunakan domain unified untuk presigned URL agar akun asli
+                    tetap tersembunyi.
+                  </div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked
+                  onchange="triggerAutoSave()"
+                  class="accent-orange-500 w-4 h-4 rounded cursor-pointer shrink-0"
+                />
+              </div>
+
+              <div
+                class="flex items-center justify-between pt-3 border-t border-zinc-800/70"
+              >
+                <div class="pr-4">
+                  <div class="text-xs font-medium text-zinc-200">
+                    Strict CORS Origin
+                  </div>
+                  <div class="text-[11px] text-zinc-500">
+                    Batasi akses browser hanya dari domain yang terdaftar.
+                  </div>
+                </div>
+                <input
+                  type="checkbox"
+                  onchange="triggerAutoSave()"
+                  class="accent-orange-500 w-4 h-4 rounded cursor-pointer shrink-0"
+                />
+              </div>
+            </div>
+
+            <!-- SECTION 4: INDEX & LOGS -->
+            <div
+              id="settings-panel-system"
+              class="settings-panel hidden space-y-5"
+            >
+              <div class="flex items-center justify-between">
+                <div class="pr-4">
+                  <div class="text-xs font-medium text-zinc-200">
+                    Real-Time Routing Trace
+                  </div>
+                  <div class="text-[11px] text-zinc-500">
+                    Rekam log distribusi PUT/GET antar akun R2 di konsol live.
+                  </div>
+                </div>
+                <input
+                  type="checkbox"
+                  checked
+                  onchange="triggerAutoSave()"
+                  class="accent-orange-500 w-4 h-4 rounded cursor-pointer shrink-0"
+                />
+              </div>
+
+              <div
+                class="pt-3 border-t border-zinc-800/70 flex items-center justify-between gap-3"
+              >
+                <div>
+                  <div class="text-xs font-medium text-zinc-200">
+                    Global Object Routing Index
+                  </div>
+                  <div class="text-[11px] text-zinc-500">
+                    Sinkronisasi ulang metadata pemetaan objek dari 3 akun R2.
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onclick="
+                    triggerAutoSave();
+                    showToast('Metadata index re-synced (118ms)');
+                  "
+                  class="px-3 py-1.5 rounded-md bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs text-zinc-200 transition cursor-pointer shrink-0"
+                >
+                  Re-sync
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL 1: CREATE VIRTUAL BUCKET -->
+    <div
+      id="modal-new-bucket"
+      class="app-modal fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
+    >
+      <div
+        class="w-full max-w-lg rounded-xl bg-zinc-950 border border-zinc-800 shadow-2xl overflow-hidden"
+      >
+        <div
+          class="px-5 py-3.5 border-b border-zinc-800/80 flex items-center justify-between"
+        >
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-orange-400"></span>
+            <h3 class="text-sm font-semibold text-zinc-100">
+              Create Virtual Bucket
+            </h3>
+          </div>
+          <button
+            type="button"
+            onclick="closeModal('modal-new-bucket')"
+            class="p-1 rounded-md text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900 transition cursor-pointer"
+          >
+            <svg
+              class="w-4 h-4"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M6 18L18 6M6 6l12 12"
+              />
+            </svg>
+          </button>
+        </div>
+
+        <form onsubmit="submitNewBucket(event)" class="p-5 space-y-4">
+          <div>
+            <label class="block text-[11px] font-mono text-zinc-400 mb-1.5"
+              >Bucket Name (S3 Namespace)</label
+            >
+            <div
+              class="flex items-center bg-zinc-900/80 border border-zinc-800 focus-within:border-orange-500/50 rounded-md px-3 py-2 text-xs font-mono"
+            >
+              <span class="text-zinc-500 select-none mr-1">s3://</span>
+              <input
+                id="input-bucket-name"
+                type="text"
+                required
+                pattern="[a-z0-9\-]{3,40}"
+                placeholder="media-cdn-prod"
+                class="bg-transparent border-none outline-none text-zinc-100 w-full placeholder:text-zinc-600"
+              />
+            </div>
+          </div>
+
+          <div class="relative">
+            <label class="block text-[11px] font-mono text-zinc-400 mb-1.5"
+              >Target R2 Account Pool</label
+            >
+            <button
+              type="button"
+              onclick="toggleCustomDropdown('dd-nb-target')"
+              class="w-full flex items-center justify-between bg-zinc-900/80 hover:bg-zinc-900 border border-zinc-800 rounded-md px-3 py-2 text-xs text-zinc-200 transition cursor-pointer"
+            >
+              <span id="val-nb-target" class="truncate"
+                >All Pool (3 Accounts • Auto-Balance)</span
+              >
+              <svg
+                class="w-3.5 h-3.5 text-zinc-500 shrink-0 ml-2"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M19 9l-7 7-7-7"
+                />
+              </svg>
+            </button>
+            <div
+              id="dd-nb-target"
+              class="custom-dropdown-menu hidden absolute left-0 right-0 mt-1 rounded-lg bg-zinc-900 border border-zinc-800 shadow-2xl py-1 z-50"
+            >
+              <button
+                type="button"
+                onclick="
+                  selectOption(
+                    'val-nb-target',
+                    'All Pool (3 Accounts • Auto-Balance)',
+                  )
+                "
+                class="w-full px-3 py-1.5 text-left text-xs text-orange-400 hover:bg-zinc-800 transition"
+              >
+                All Pool (3 Accounts • Auto-Balance)
+              </button>
+              <button
+                type="button"
+                onclick="
+                  selectOption('val-nb-target', 'CF-Prod-01 (Pin Account)')
+                "
+                class="w-full px-3 py-1.5 text-left text-xs text-zinc-300 hover:bg-zinc-800 transition"
+              >
+                CF-Prod-01 (Pin Account)
+              </button>
+              <button
+                type="button"
+                onclick="
+                  selectOption('val-nb-target', 'CF-Media-02 (Pin Account)')
+                "
+                class="w-full px-3 py-1.5 text-left text-xs text-zinc-300 hover:bg-zinc-800 transition"
+              >
+                CF-Media-02 (Pin Account)
+              </button>
+              <button
+                type="button"
+                onclick="
+                  selectOption('val-nb-target', 'CF-Backup-03 (Pin Account)')
+                "
+                class="w-full px-3 py-1.5 text-left text-xs text-zinc-300 hover:bg-zinc-800 transition"
+              >
+                CF-Backup-03 (Pin Account)
+              </button>
+            </div>
+          </div>
+
+          <div class="relative">
+            <label class="block text-[11px] font-mono text-zinc-400 mb-1.5"
+              >Routing Strategy</label
+            >
+            <button
+              type="button"
+              onclick="toggleCustomDropdown('dd-nb-rule')"
+              class="w-full flex items-center justify-between bg-zinc-900/80 hover:bg-zinc-900 border border-zinc-800 rounded-md px-3 py-2 text-xs text-zinc-200 transition cursor-pointer"
+            >
+              <span id="val-nb-rule" class="truncate">Least-Used Quota</span>
+              <svg
+                class="w-3.5 h-3.5 text-zinc-500 shrink-0 ml-2"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M19 9l-7 7-7-7"
+                />
+              </svg>
+            </button>
+            <div
+              id="dd-nb-rule"
+              class="custom-dropdown-menu hidden absolute left-0 right-0 mt-1 rounded-lg bg-zinc-900 border border-zinc-800 shadow-2xl py-1 z-50"
+            >
+              <button
+                type="button"
+                onclick="selectOption('val-nb-rule', 'Least-Used Quota')"
+                class="w-full px-3 py-1.5 text-left text-xs text-orange-400 hover:bg-zinc-800 transition"
+              >
+                Least-Used Quota
+              </button>
+              <button
+                type="button"
+                onclick="selectOption('val-nb-rule', 'Direct Pinning')"
+                class="w-full px-3 py-1.5 text-left text-xs text-zinc-300 hover:bg-zinc-800 transition"
+              >
+                Direct Pinning
+              </button>
+              <button
+                type="button"
+                onclick="selectOption('val-nb-rule', 'Prefix Sharding')"
+                class="w-full px-3 py-1.5 text-left text-xs text-zinc-300 hover:bg-zinc-800 transition"
+              >
+                Prefix Sharding
+              </button>
+            </div>
+          </div>
+
+          <div class="pt-2 flex items-center justify-end gap-2">
+            <button
+              type="button"
+              onclick="closeModal('modal-new-bucket')"
+              class="px-3.5 py-1.5 rounded-md bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs text-zinc-300 transition cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              class="px-4 py-1.5 rounded-md bg-orange-500 hover:bg-orange-400 text-zinc-950 font-semibold text-xs transition cursor-pointer"
+            >
+              Create Bucket
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- MODAL 2: ADD CLOUDFLARE R2 ACCOUNT -->
+    <div
+      id="modal-add-account"
+      class="app-modal fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
+    >
+      <div
+        class="w-full max-w-lg rounded-xl bg-zinc-950 border border-zinc-800 shadow-2xl overflow-hidden"
+      >
+        <div
+          class="px-5 py-3.5 border-b border-zinc-800/80 flex items-center justify-between"
+        >
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <h3 class="text-sm font-semibold text-zinc-100">
+              Connect Cloudflare R2 Account
+            </h3>
+          </div>
+          <button
+            type="button"
+            onclick="closeModal('modal-add-account')"
+            class="p-1 rounded-md text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900 transition cursor-pointer"
+          >
+            <svg
+              class="w-4 h-4"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M6 18L18 6M6 6l12 12"
+              />
+            </svg>
+          </button>
+        </div>
+
+        <form onsubmit="submitAddAccount(event)" class="p-5 space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-mono text-zinc-400 mb-1.5"
+                >Account Alias</label
+              >
+              <input
+                id="input-acc-alias"
+                type="text"
+                required
+                placeholder="CF-Archive-04"
+                class="w-full bg-zinc-900/80 border border-zinc-800 focus:border-orange-500/50 rounded-md px-3 py-2 text-xs font-mono text-zinc-100 outline-none transition"
+              />
+            </div>
+            <div>
+              <label class="block text-[11px] font-mono text-zinc-400 mb-1.5"
+                >Cloudflare Account ID</label
+              >
+              <input
+                id="input-acc-id"
+                type="text"
+                required
+                placeholder="a92f4c81e0b3..."
+                class="w-full bg-zinc-900/80 border border-zinc-800 focus:border-orange-500/50 rounded-md px-3 py-2 text-xs font-mono text-zinc-100 outline-none transition"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-mono text-zinc-400 mb-1.5"
+              >R2 Access Key ID</label
+            >
+            <input
+              type="text"
+              required
+              placeholder="32-char Cloudflare R2 Access Key ID"
+              class="w-full bg-zinc-900/80 border border-zinc-800 focus:border-orange-500/50 rounded-md px-3 py-2 text-xs font-mono text-zinc-100 outline-none transition"
+            />
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-mono text-zinc-400 mb-1.5"
+              >R2 Secret Access Key</label
+            >
+            <input
+              type="password"
+              required
+              placeholder="••••••••••••••••••••••••••••••••"
+              class="w-full bg-zinc-900/80 border border-zinc-800 focus:border-orange-500/50 rounded-md px-3 py-2 text-xs font-mono text-zinc-100 outline-none transition"
+            />
+          </div>
+
+          <div class="pt-2 flex items-center justify-between">
+            <button
+              type="button"
+              onclick="showToast('Handshake OK: R2 S3 API reachable (19ms)')"
+              class="px-3 py-1.5 rounded-md bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-[11px] font-mono text-emerald-400 transition cursor-pointer"
+            >
+              Verify Connection
+            </button>
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                onclick="closeModal('modal-add-account')"
+                class="px-3.5 py-1.5 rounded-md bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs text-zinc-300 transition cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                class="px-4 py-1.5 rounded-md bg-orange-500 hover:bg-orange-400 text-zinc-950 font-semibold text-xs transition cursor-pointer"
+              >
+                Add to Pool
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- MODAL 3: UPLOAD OBJECT -->
+    <div
+      id="modal-upload-object"
+      class="app-modal fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
+    >
+      <div
+        class="w-full max-w-lg rounded-xl bg-zinc-950 border border-zinc-800 shadow-2xl overflow-hidden"
+      >
+        <div
+          class="px-5 py-3.5 border-b border-zinc-800/80 flex items-center justify-between"
+        >
+          <h3 class="text-sm font-semibold text-zinc-100">
+            Upload Object via Unified S3
+          </h3>
+          <button
+            type="button"
+            onclick="closeModal('modal-upload-object')"
+            class="p-1 rounded-md text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900 transition cursor-pointer"
+          >
+            <svg
+              class="w-4 h-4"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M6 18L18 6M6 6l12 12"
+              />
+            </svg>
+          </button>
+        </div>
+
+        <form onsubmit="submitUploadObject(event)" class="p-5 space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="relative">
+              <label class="block text-[11px] font-mono text-zinc-400 mb-1.5"
+                >Destination Bucket</label
+              >
+              <button
+                type="button"
+                onclick="toggleCustomDropdown('dd-up-bucket')"
+                class="w-full flex items-center justify-between bg-zinc-900/80 border border-zinc-800 rounded-md px-3 py-2 text-xs font-mono text-zinc-200 cursor-pointer"
+              >
+                <span id="val-up-bucket">s3://user-uploads</span>
+                <svg
+                  class="w-3.5 h-3.5 text-zinc-500"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M19 9l-7 7-7-7"
+                  />
+                </svg>
+              </button>
+              <div
+                id="dd-up-bucket"
+                class="custom-dropdown-menu hidden absolute left-0 right-0 mt-1 rounded-lg bg-zinc-900 border border-zinc-800 shadow-2xl py-1 z-50 font-mono"
+              >
+                <button
+                  type="button"
+                  onclick="selectOption('val-up-bucket', 's3://user-uploads')"
+                  class="w-full px-3 py-1.5 text-left text-xs text-orange-400 hover:bg-zinc-800"
+                >
+                  s3://user-uploads
+                </button>
+                <button
+                  type="button"
+                  onclick="selectOption('val-up-bucket', 's3://app-assets')"
+                  class="w-full px-3 py-1.5 text-left text-xs text-zinc-300 hover:bg-zinc-800"
+                >
+                  s3://app-assets
+                </button>
+                <button
+                  type="button"
+                  onclick="selectOption('val-up-bucket', 's3://db-backups')"
+                  class="w-full px-3 py-1.5 text-left text-xs text-zinc-300 hover:bg-zinc-800"
+                >
+                  s3://db-backups
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-mono text-zinc-400 mb-1.5"
+                >Object Key Prefix</label
+              >
+              <input
+                id="input-up-prefix"
+                type="text"
+                value="releases/2026/"
+                class="w-full bg-zinc-900/80 border border-zinc-800 focus:border-orange-500/50 rounded-md px-3 py-2 text-xs font-mono text-zinc-100 outline-none"
+              />
+            </div>
+          </div>
+
+          <label
+            class="block border border-dashed border-zinc-700 hover:border-orange-500/60 rounded-lg p-6 text-center bg-zinc-900/20 hover:bg-zinc-900/40 transition cursor-pointer"
+          >
+            <input
+              id="input-up-file"
+              type="file"
+              class="hidden"
+              onchange="
+                document.getElementById('up-file-label').textContent = this
+                  .files[0]
+                  ? this.files[0].name
+                  : 'Pilih atau seret file ke sini'
+              "
+            />
+            <div id="up-file-label" class="text-xs font-medium text-zinc-200">
+              Pilih atau seret file ke sini
+            </div>
+            <div class="text-[11px] font-mono text-zinc-500 mt-1">
+              Gateway akan merutekan otomatis ke akun R2 dengan kuota terendah
+            </div>
+          </label>
+
+          <div class="pt-1 flex items-center justify-end gap-2">
+            <button
+              type="button"
+              onclick="closeModal('modal-upload-object')"
+              class="px-3.5 py-1.5 rounded-md bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs text-zinc-300 transition cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              class="px-4 py-1.5 rounded-md bg-orange-500 hover:bg-orange-400 text-zinc-950 font-semibold text-xs transition cursor-pointer"
+            >
+              Start S3 PutObject
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- MODAL 4: GENERATED 1-API S3 CREDENTIALS -->
+    <div
+      id="modal-api-key"
+      class="app-modal fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
+    >
+      <div
+        class="w-full max-w-lg rounded-xl bg-zinc-950 border border-zinc-800 shadow-2xl overflow-hidden"
+      >
+        <div
+          class="px-5 py-3.5 border-b border-zinc-800/80 flex items-center justify-between"
+        >
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-orange-400"></span>
+            <h3 class="text-sm font-semibold text-zinc-100">
+              New 1-API Master S3 Credentials
+            </h3>
+          </div>
+          <button
+            type="button"
+            onclick="closeModal('modal-api-key')"
+            class="p-1 rounded-md text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900 transition cursor-pointer"
+          >
+            <svg
+              class="w-4 h-4"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M6 18L18 6M6 6l12 12"
+              />
+            </svg>
+          </button>
+        </div>
+
+        <div class="p-5 space-y-4">
+          <div
+            class="p-3 rounded-md bg-amber-500/10 border border-amber-500/25 text-[11px] text-amber-300 leading-relaxed"
+          >
+            Simpan
+            <span class="font-mono font-semibold">Secret Access Key</span>
+            sekarang. Kunci rahasia ini tidak akan ditampilkan kembali setelah
+            modal ditutup.
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-mono text-zinc-400 mb-1"
+              >Unified Endpoint</label
+            >
+            <div
+              class="flex items-center justify-between bg-zinc-900 border border-zinc-800 rounded-md px-3 py-2 text-xs font-mono text-zinc-200"
+            >
+              <span>https://s3.r2hub.dev</span>
+              <button
+                type="button"
+                onclick="copyText('https://s3.r2hub.dev')"
+                class="text-orange-400 hover:underline text-[11px] cursor-pointer"
+              >
+                Copy
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-mono text-zinc-400 mb-1"
+              >Access Key ID</label
+            >
+            <div
+              class="flex items-center justify-between bg-zinc-900 border border-zinc-800 rounded-md px-3 py-2 text-xs font-mono text-zinc-200"
+            >
+              <span id="gen-access-key">R2HUB_LIVE_74D9E1A03B8C</span>
+              <button
+                type="button"
+                onclick="
+                  copyText(
+                    document.getElementById('gen-access-key').textContent,
+                  )
+                "
+                class="text-orange-400 hover:underline text-[11px] cursor-pointer"
+              >
+                Copy
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-mono text-zinc-400 mb-1"
+              >Secret Access Key</label
+            >
+            <div
+              class="flex items-center justify-between bg-zinc-900 border border-zinc-800 rounded-md px-3 py-2 text-xs font-mono text-emerald-400"
+            >
+              <span id="gen-secret-key"
+                >r2h_sec_99f1c8a4b2d7e60518394a7c2f01d8b6</span
+              >
+              <button
+                type="button"
+                onclick="
+                  copyText(
+                    document.getElementById('gen-secret-key').textContent,
+                  )
+                "
+                class="text-orange-400 hover:underline text-[11px] cursor-pointer"
+              >
+                Copy
+              </button>
+            </div>
+          </div>
+
+          <div class="pt-2 flex justify-end">
+            <button
+              type="button"
+              onclick="closeModal('modal-api-key')"
+              class="px-4 py-1.5 rounded-md bg-orange-500 hover:bg-orange-400 text-zinc-950 font-semibold text-xs transition cursor-pointer"
+            >
+              Done
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- NON-BLOCKING TOAST -->
+    <div
+      id="toast"
+      class="fixed bottom-4 right-4 z-50 px-3.5 py-2 rounded-md bg-zinc-900 border border-zinc-700 text-xs font-mono text-zinc-100 shadow-xl transform translate-y-16 opacity-0 transition-all duration-200 pointer-events-none"
+    >
+      Action completed
+    </div>
+
+    <script>
+      // Page Navigation (Landing <-> Login <-> App Console)
+      function navigatePage(pageName) {
+        ["landing", "login", "app"].forEach((p) => {
+          const el = document.getElementById("page-" + p);
+          if (el) el.classList.add("hidden");
+        });
+        const target = document.getElementById("page-" + pageName);
+        if (target) target.classList.remove("hidden");
+        window.scrollTo({ top: 0, behavior: "instant" });
+        updateLandingNavbar();
+      }
+
+      // Scroll-Aware Transparent -> Sticky Glass Navbar on Landing Page
+      function updateLandingNavbar() {
+        const nav = document.getElementById("landing-navbar");
+        const landing = document.getElementById("page-landing");
+        if (!nav || !landing || landing.classList.contains("hidden")) return;
+
+        if (window.scrollY > 24) {
+          nav.classList.remove("bg-transparent", "border-transparent");
+          nav.classList.add(
+            "bg-zinc-950/85",
+            "backdrop-blur-md",
+            "border-zinc-800/80",
+          );
+        } else {
+          nav.classList.add("bg-transparent", "border-transparent");
+          nav.classList.remove(
+            "bg-zinc-950/85",
+            "backdrop-blur-md",
+            "border-zinc-800/80",
+          );
+        }
+      }
+      window.addEventListener("scroll", updateLandingNavbar, { passive: true });
+
+      // Login Handler
+      function handleLoginSubmit(e) {
+        if (e) e.preventDefault();
+        navigatePage("app");
+        showToast("Authenticated as Admin Operator");
+      }
+
+      // Toggle Sidebar (Desktop & Mobile)
+      let sidebarOpenDesktop = true;
+      function toggleSidebar() {
+        const sidebar = document.getElementById("sidebar");
+        const backdrop = document.getElementById("sidebar-backdrop");
+        const isMobile = window.innerWidth < 768;
+
+        if (isMobile) {
+          const isHidden = sidebar.classList.contains("-translate-x-full");
+          if (isHidden) {
+            sidebar.classList.remove("-translate-x-full");
+            backdrop.classList.remove("hidden");
+          } else {
+            sidebar.classList.add("-translate-x-full");
+            backdrop.classList.add("hidden");
+          }
+        } else {
+          sidebarOpenDesktop = !sidebarOpenDesktop;
+          if (sidebarOpenDesktop) {
+            sidebar.classList.remove(
+              "md:w-0",
+              "md:p-0",
+              "md:border-r-0",
+              "md:opacity-0",
+            );
+            sidebar.classList.add("w-56", "p-3");
+          } else {
+            sidebar.classList.remove("w-56", "p-3");
+            sidebar.classList.add(
+              "md:w-0",
+              "md:p-0",
+              "md:border-r-0",
+              "md:opacity-0",
+            );
+          }
+        }
+      }
+
+      // Switch Workspace Views
+      function switchTab(tabName, btnEl) {
+        document
+          .querySelectorAll(".view-section")
+          .forEach((sec) => sec.classList.add("hidden"));
+        const activeSec = document.getElementById("view-" + tabName);
+        if (activeSec) activeSec.classList.remove("hidden");
+
+        document.querySelectorAll(".nav-btn").forEach((btn) => {
+          btn.classList.remove(
+            "bg-zinc-900",
+            "text-zinc-100",
+            "border-zinc-800",
+          );
+          btn.classList.add("text-zinc-400", "border-transparent");
+          const svg = btn.querySelector("svg");
+          if (svg) svg.classList.remove("text-orange-400");
+        });
+
+        if (btnEl) {
+          btnEl.classList.add(
+            "bg-zinc-900",
+            "text-zinc-100",
+            "border-zinc-800",
+          );
+          btnEl.classList.remove("text-zinc-400", "border-transparent");
+          const activeSvg = btnEl.querySelector("svg");
+          if (activeSvg) activeSvg.classList.add("text-orange-400");
+        }
+
+        if (window.innerWidth < 768) {
+          const sidebar = document.getElementById("sidebar");
+          const backdrop = document.getElementById("sidebar-backdrop");
+          if (!sidebar.classList.contains("-translate-x-full")) {
+            sidebar.classList.add("-translate-x-full");
+            backdrop.classList.add("hidden");
+          }
+        }
+      }
+
+      // Modal Controls
+      function openSettingsModal() {
+        openModal("settings-modal");
+      }
+      function closeSettingsModal() {
+        closeModal("settings-modal");
+      }
+
+      function openModal(modalId) {
+        closeAllDropdowns();
+        const modal = document.getElementById(modalId);
+        if (modal) modal.classList.remove("hidden");
+      }
+
+      function closeModal(modalId) {
+        const modal = document.getElementById(modalId);
+        if (modal) modal.classList.add("hidden");
+        closeAllDropdowns();
+      }
+
+      function closeAllModals() {
+        closeModal("settings-modal");
+        document
+          .querySelectorAll(".app-modal")
+          .forEach((m) => m.classList.add("hidden"));
+      }
+
+      // Supporting Modal Form Handlers
+      function submitNewBucket(e) {
+        e.preventDefault();
+        const nameInput = document.getElementById("input-bucket-name");
+        const target = document
+          .getElementById("val-nb-target")
+          .textContent.split(" ")[0];
+        const rule = document.getElementById("val-nb-rule").textContent;
+        const bucketName = nameInput.value.trim().toLowerCase();
+        if (!bucketName) return;
+
+        const tbody = document.getElementById("buckets-table-body");
+        if (tbody) {
+          const badgeClass =
+            target === "All"
+              ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-400"
+              : "bg-orange-500/10 border-orange-500/20 text-orange-400";
+          const targetLabel = target === "All" ? "All Pool (3 Acc)" : target;
+          const row = `
+          <tr class="hover:bg-zinc-900/40 transition">
+            <td class="py-3 px-4 text-zinc-100 font-semibold">s3://${bucketName}</td>
+            <td class="py-3 px-4"><span class="px-2 py-0.5 rounded border text-[10px] ${badgeClass}">${targetLabel}</span></td>
+            <td class="py-3 px-4 text-zinc-400">${rule}</td>
+            <td class="py-3 px-4 text-zinc-300">0.0 GB (0)</td>
+            <td class="py-3 px-4 text-right"><button type="button" onclick="showToast('Browsing s3://${bucketName}')" class="text-orange-400 hover:underline cursor-pointer">Browse</button></td>
+          </tr>`;
+          tbody.insertAdjacentHTML("afterbegin", row);
+          const countEl = document.getElementById("sidebar-bucket-count");
+          if (countEl) countEl.textContent = tbody.children.length;
+        }
+
+        nameInput.value = "";
+        closeModal("modal-new-bucket");
+        showToast(`Virtual bucket s3://${bucketName} created`);
+      }
+
+      function submitAddAccount(e) {
+        e.preventDefault();
+        const aliasInput = document.getElementById("input-acc-alias");
+        const idInput = document.getElementById("input-acc-id");
+        const alias = aliasInput.value.trim();
+        const rawId = idInput.value.trim();
+        if (!alias || !rawId) return;
+
+        const shortId =
+          rawId.length > 12
+            ? `${rawId.slice(0, 8)}...${rawId.slice(-6)}`
+            : rawId;
+        const grid = document.getElementById("accounts-grid");
+        if (grid) {
+          const card = `
+          <div class="p-4 rounded-lg bg-zinc-900/30 border border-zinc-800/90 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-zinc-100">${alias}</span>
+              <span class="text-[10px] font-mono text-emerald-400">● Connected</span>
+            </div>
+            <div class="text-[11px] font-mono text-zinc-500">ID: ${shortId}</div>
+            <div>
+              <div class="flex justify-between text-[11px] font-mono mb-1 tabular-nums">
+                <span class="text-zinc-400">Free Storage</span>
+                <span class="text-zinc-200">0.0 / 10.0 GB</span>
+              </div>
+              <div class="w-full bg-zinc-800 h-1 rounded-full overflow-hidden">
+                <div class="bg-emerald-400 h-full w-[2%]"></div>
+              </div>
+            </div>
+          </div>`;
+          grid.insertAdjacentHTML("beforeend", card);
+          const countEl = document.getElementById("sidebar-account-count");
+          if (countEl) countEl.textContent = grid.children.length;
+        }
+
+        aliasInput.value = "";
+        idInput.value = "";
+        closeModal("modal-add-account");
+        showToast(`${alias} (+10 GB Free Quota) joined R2 Pool`);
+      }
+
+      function submitUploadObject(e) {
+        e.preventDefault();
+        const bucket = document.getElementById("val-up-bucket").textContent;
+        const prefix = document.getElementById("input-up-prefix").value.trim();
+        const fileInput = document.getElementById("input-up-file");
+        const fileName =
+          fileInput.files && fileInput.files[0]
+            ? fileInput.files[0].name
+            : "bundle-asset.tar.gz";
+
+        closeModal("modal-upload-object");
+        runS3Command(`aws s3 cp ${fileName} ${bucket}/${prefix}${fileName}`);
+        showToast(`Uploaded ${fileName} → routed via 1-API`);
+      }
+
+      function generateNewApiKeyModal() {
+        const randHex = (len) =>
+          Array.from({ length: len }, () =>
+            Math.floor(Math.random() * 16).toString(16),
+          ).join("");
+        document.getElementById("gen-access-key").textContent =
+          `R2HUB_LIVE_${randHex(12).toUpperCase()}`;
+        document.getElementById("gen-secret-key").textContent =
+          `r2h_sec_${randHex(32)}`;
+        openModal("modal-api-key");
+      }
+
+      // Custom Dropdowns
+      function toggleCustomDropdown(menuId) {
+        const menu = document.getElementById(menuId);
+        const isHidden = menu ? menu.classList.contains("hidden") : true;
+        closeAllDropdowns();
+        if (menu && isHidden) menu.classList.remove("hidden");
+      }
+
+      function closeAllDropdowns() {
+        document
+          .querySelectorAll(".custom-dropdown-menu")
+          .forEach((m) => m.classList.add("hidden"));
+      }
+
+      function selectOption(targetSpanId, value) {
+        const span = document.getElementById(targetSpanId);
+        if (span) span.textContent = value;
+        closeAllDropdowns();
+        triggerAutoSave();
+        showToast(`Updated: ${value}`);
+      }
+
+      // Settings Auto-Save Indicator
+      let autoSaveTimer;
+      function triggerAutoSave() {
+        const textDesktop = document.getElementById("autosave-text");
+        const textMobile = document.getElementById("autosave-text-mobile");
+        if (textDesktop) textDesktop.textContent = "Saving...";
+        if (textMobile) textMobile.textContent = "Saving...";
+
+        clearTimeout(autoSaveTimer);
+        autoSaveTimer = setTimeout(() => {
+          if (textDesktop) textDesktop.textContent = "Saved";
+          if (textMobile) textMobile.textContent = "Saved";
+        }, 450);
+      }
+
+      // Switch Settings Sections
+      function switchSettingsSection(sectionId, btnEl) {
+        document
+          .querySelectorAll(".settings-panel")
+          .forEach((p) => p.classList.add("hidden"));
+        const target = document.getElementById("settings-panel-" + sectionId);
+        if (target) target.classList.remove("hidden");
+
+        const titles = {
+          general: "General",
+          routing: "Pool & Routing",
+          security: "Security",
+          system: "Index & Logs",
+        };
+        const titleEl = document.getElementById("settings-section-title");
+        if (titleEl && titles[sectionId])
+          titleEl.textContent = titles[sectionId];
+
+        document.querySelectorAll(".settings-nav-btn").forEach((btn) => {
+          btn.classList.remove("bg-zinc-800/90", "text-zinc-100");
+          btn.classList.add("text-zinc-400");
+          const svg = btn.querySelector("svg");
+          if (svg) svg.classList.remove("text-orange-400");
+        });
+
+        if (btnEl) {
+          btnEl.classList.add("bg-zinc-800/90", "text-zinc-100");
+          btnEl.classList.remove("text-zinc-400");
+          const activeSvg = btnEl.querySelector("svg");
+          if (activeSvg) activeSvg.classList.add("text-orange-400");
+        }
+      }
+
+      // Global Outside Click & Esc Handlers
+      document.addEventListener("click", function (e) {
+        if (!e.target.closest(".relative")) {
+          closeAllDropdowns();
+        }
+        if (
+          e.target.id === "settings-modal" ||
+          e.target.classList.contains("app-modal")
+        ) {
+          closeAllModals();
+        }
+      });
+
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") {
+          closeAllDropdowns();
+          closeAllModals();
+        }
+      });
+
+      // Live S3 Gateway Console Simulator
+      const poolNodes = ["[CF-Prod-01]", "[CF-Media-02]", "[CF-Backup-03]"];
+      function runS3Command(cmd) {
+        const log = document.getElementById("terminal-log");
+        if (!log) return;
+        const node = poolNodes[Math.floor(Math.random() * poolNodes.length)];
+        const latency = Math.floor(Math.random() * 14) + 6;
+        log.innerHTML += `<div class="text-zinc-500 pt-1">$ ${cmd}</div>`;
+        log.innerHTML += `<div><span class="text-emerald-400">200 OK</span> <span class="text-zinc-300">S3 gateway resolved via</span> <span class="text-orange-400">${node}</span> <span class="text-zinc-500">(${latency}ms)</span></div>`;
+        log.scrollTop = log.scrollHeight;
+      }
+
+      function handleCustomCommand(e) {
+        e.preventDefault();
+        const input = document.getElementById("cmd-input");
+        if (!input || !input.value.trim()) return;
+        runS3Command(input.value.trim());
+        input.value = "";
+      }
+
+      // Copy to Clipboard Helper
+      function copyText(text) {
+        const textarea = document.createElement("textarea");
+        textarea.value = text;
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+          document.execCommand("copy");
+          showToast(`Copied: ${text}`);
+        } catch (err) {
+          showToast("Failed to copy");
+        }
+        document.body.removeChild(textarea);
+      }
+
+      // Toast Notification
+      let toastTimer;
+      function showToast(msg) {
+        const toast = document.getElementById("toast");
+        if (!toast) return;
+        toast.textContent = msg;
+        toast.classList.remove("translate-y-16", "opacity-0");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.add("translate-y-16", "opacity-0");
+        }, 2400);
+      }
+    </script>
+  </body>
+</html>

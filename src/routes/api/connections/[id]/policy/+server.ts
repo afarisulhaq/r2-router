@@ -1,7 +1,8 @@
 import { error, json } from '@sveltejs/kit';
+import { and, eq, lte } from 'drizzle-orm';
 import { audit } from '$lib/server/audit';
-import { getConnection, type Connection } from '$lib/server/r2';
-import { env, requireAdmin } from '$lib/server/security';
+import { authorizeConnectionOwner } from '$lib/server/access';
+import type { Connection } from '$lib/server/r2';
 import type { RequestHandler } from './$types';
 
 type Policy = 'lifecycle' | 'lock';
@@ -64,19 +65,15 @@ async function responseFor(rules: Rule[], policy: Policy) {
 }
 
 export const GET: RequestHandler = async event => {
-  await requireAdmin(event);
-  const settings = env(event);
-  const connection = await getConnection(settings.DB, event.params.id);
+  const { settings, connection } = await authorizeConnectionOwner(event);
   const policy = selection(event.url);
   const token = settings.CLOUDFLARE_R2_POLICY_TOKEN?.trim();
   return token ? responseFor(await cloudflare(connection, policy, token), policy) : json({ configured: false });
 };
 
 export const PUT: RequestHandler = async event => {
-  const admin = await requireAdmin(event);
-  const settings = env(event);
-  const db = settings.DB;
-  const connection = await getConnection(db, event.params.id);
+  const { user: admin, settings, connection } = await authorizeConnectionOwner(event);
+  const db = settings.drizzle;
   const policy = selection(event.url);
   const token = settings.CLOUDFLARE_R2_POLICY_TOKEN?.trim();
   if (!token) throw error(409, 'Token pengelolaan aturan R2 belum dikonfigurasi.');
@@ -88,10 +85,21 @@ export const PUT: RequestHandler = async event => {
   const physicalBucket = [connection.account_id, connection.jurisdiction, connection.bucket, policy] as const;
   const owner = crypto.randomUUID();
   const now = Date.now();
-  const lock = await db.prepare(`INSERT INTO bucket_policy_locks VALUES (?, ?, ?, ?, ?, ?)
-    ON CONFLICT (account_id, jurisdiction, bucket, policy) DO UPDATE SET owner = excluded.owner, expires_at = excluded.expires_at
-    WHERE bucket_policy_locks.expires_at <= ?`).bind(...physicalBucket, owner, new Date(now + 300_000).toISOString(), new Date(now).toISOString()).run();
-  if (!lock.meta.changes) throw error(409, 'Aturan bucket sedang diperbarui. Muat ulang dan coba lagi.');
+  const { bucketPolicyLocks, administrativeAudit } = settings.schema;
+  const nowIso = new Date(now).toISOString();
+  const lock = await db.insert(bucketPolicyLocks).values({
+    accountId: physicalBucket[0], jurisdiction: physicalBucket[1], bucket: physicalBucket[2], policy,
+    owner, expiresAt: new Date(now + 300_000).toISOString()
+  }).onConflictDoUpdate({
+    target: [bucketPolicyLocks.accountId, bucketPolicyLocks.jurisdiction, bucketPolicyLocks.bucket, bucketPolicyLocks.policy],
+    set: { owner, expiresAt: new Date(now + 300_000).toISOString() },
+    setWhere: lte(bucketPolicyLocks.expiresAt, nowIso)
+  }).returning({ owner: bucketPolicyLocks.owner });
+  if (!lock.length) throw error(409, 'Aturan bucket sedang diperbarui. Muat ulang dan coba lagi.');
+  const release = db.delete(bucketPolicyLocks).where(and(
+    eq(bucketPolicyLocks.accountId, physicalBucket[0]), eq(bucketPolicyLocks.jurisdiction, physicalBucket[1]),
+    eq(bucketPolicyLocks.bucket, physicalBucket[2]), eq(bucketPolicyLocks.policy, policy), eq(bucketPolicyLocks.owner, owner)
+  ));
 
   try {
     const existing = await cloudflare(connection, policy, token);
@@ -101,10 +109,12 @@ export const PUT: RequestHandler = async event => {
       : { id: managedId, enabled, prefix, condition: { maxAgeSeconds: days * secondsPerDay, type: 'Age' } };
     const rules = [...existing.filter(value => value.id !== managedId), rule];
     await cloudflare(connection, policy, token, rules);
-    await audit(db, admin.id, 'connection.policy_updated', connection.id, { policy, enabled, prefix, days }).run();
+    await db.batch([
+      audit(db, { administrativeAudit }, admin.id, 'connection.policy_updated', connection.id, { policy, enabled, prefix, days }),
+      release
+    ]);
     return responseFor(await cloudflare(connection, policy, token), policy);
   } finally {
-    await db.prepare('DELETE FROM bucket_policy_locks WHERE account_id = ? AND jurisdiction = ? AND bucket = ? AND policy = ? AND owner = ?')
-      .bind(...physicalBucket, owner).run();
+    await release;
   }
 };

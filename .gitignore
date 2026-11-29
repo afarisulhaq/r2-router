@@ -1,12 +1,23 @@
 node_modules
 .svelte-kit
 .wrangler
-.dev.vars
 .env
 .env.*
 !.env.example
-.dev.vars.*
-!.dev.vars.example
 .impeccable/hook.cache.json
 .impeccable/hook.pending.json
 .impeccable/config.local.json
+
+# Secret lokal Wrangler (.dev.vars) dan variasinya
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+
+# Artefak build dan tooling lokal
+.output
+.vercel
+.DS_Store
+*.log
+coverage
+.ignore
+*.tsbuildinfo

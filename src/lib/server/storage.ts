@@ -7,9 +7,9 @@ export function asList<T>(value: T | T[] | undefined): T[] { return value === un
 export function validateKey(value: unknown): asserts value is string {
   if (typeof value !== 'string' || !value || new TextEncoder().encode(value).length > 1024 || value.split('/').some(segment => segment === '.' || segment === '..')) throw error(400, 'Nama objek tidak valid.');
 }
-export async function activity(db: D1Database, connectionId: string, action: string, key?: string, detail?: string, actorId = 'admin') {
-  await db.prepare('INSERT INTO activity (id, connection_id, action, object_key, detail, created_at, actor_id) VALUES (?, ?, ?, ?, ?, ?, ?)')
-    .bind(crypto.randomUUID(), connectionId, action, key ?? null, detail ?? null, new Date().toISOString(), actorId).run();
+export async function activity(database: { drizzle: any; schema: any }, connectionId: string, action: string, key?: string, detail?: string, actorId = 'admin') {
+  const { drizzle: db, schema } = database;
+  await db.insert(schema.activity).values({ id: crypto.randomUUID(), connectionId, action, objectKey: key ?? null, detail: detail ?? null, createdAt: new Date().toISOString(), actorId });
 }
 export function checkFileLimit(size: number, limit = 0) {
   if (!Number.isSafeInteger(size) || size < 0) throw error(400, 'Ukuran file tidak valid.');
