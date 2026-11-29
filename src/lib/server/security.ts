@@ -1,4 +1,7 @@
-import { neonDatabase } from './neon-db';
+import { createDatabase } from './db';
+import { sqliteSchema } from './db/schema/sqlite/index';
+import { postgresSchema } from './db/schema/postgres/index';
+import { eq } from 'drizzle-orm';
 import { error } from '@sveltejs/kit';
 import type { RequestEvent } from '@sveltejs/kit';
 const enc = new TextEncoder();
@@ -22,32 +25,43 @@ async function signature(message: string, secret: string) {
   const k = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   return b64(new Uint8Array(await crypto.subtle.sign('HMAC', k, enc.encode(message))));
 }
-export async function sessionToken(secret: string, userId?: string, version = 1) {
+export async function sessionToken(secret: string, userId: string, version = 1) {
   const expires = String(Date.now() + 8 * 60 * 60 * 1000);
-  const payload = userId ? `${expires}.${userId}.${version}` : expires;
+  const payload = `${expires}.${userId}.${version}`;
   return `${payload}.${await signature(payload, secret)}`;
 }
-export interface Principal { id: string; name: string; email: string; admin: boolean; mustChangePassword: boolean }
+export const USER_ROLES = ['admin', 'member'] as const;
+export type UserRole = (typeof USER_ROLES)[number];
+export const isUserRole = (value: unknown): value is UserRole => typeof value === 'string' && (USER_ROLES as readonly string[]).includes(value);
+// `admin` berarti hak istimewa (role admin). Semua principal berasal dari tabel users; tidak ada admin bawaan.
+export interface Principal { id: string; name: string; email: string; role: UserRole; admin: boolean; mustChangePassword: boolean }
 export async function principal(event: RequestEvent): Promise<Principal | null> {
   const token = event.cookies.get('r2_session');
   const parts = token?.split('.') ?? [];
-  if (![2, 4].includes(parts.length)) return null;
+  if (parts.length < 4) return null;
   const [expires] = parts, sig = parts[parts.length - 1];
   if (!expires || !sig || !Number.isSafeInteger(Number(expires)) || Number(expires) <= Date.now() || !event.platform?.env.SESSION_SECRET) return null;
   const expected = await signature(parts.slice(0, -1).join('.'), event.platform.env.SESSION_SECRET);
   if (sig.length !== expected.length) return null;
   let diff = 0; for (let i = 0; i < sig.length; i++) diff |= sig.charCodeAt(i) ^ expected.charCodeAt(i);
   if (diff) return null;
-  if (parts.length === 2) return { id: 'admin', name: 'Admin workspace', email: 'admin', admin: true, mustChangePassword: false };
-  const user = await env(event).DB.prepare('SELECT id, name, email, session_version, must_change_password FROM team_users WHERE id = ? AND disabled = 0').bind(parts[1]).first<{ id: string; name: string; email: string; session_version: number; must_change_password: number }>();
-  if (!user || String(user.session_version) !== parts[2]) return null;
-  return { id: user.id, name: user.name, email: user.email, admin: false, mustChangePassword: !!user.must_change_password };
+  const userId = parts.slice(1, -2).join('.');
+  const sessionVersion = parts[parts.length - 2];
+  if (!userId || !/^\d+$/.test(sessionVersion)) return null;
+  const settings = env(event), { users } = settings.schema;
+  const [user] = await settings.drizzle.select({
+    id: users.id, name: users.name, email: users.email,
+    sessionVersion: users.sessionVersion, mustChangePassword: users.mustChangePassword,
+    disabled: users.disabled, role: users.role
+  }).from(users).where(eq(users.id, userId)).limit(1);
+  if (!user || user.disabled || String(user.sessionVersion) !== sessionVersion) return null;
+  const role: UserRole = isUserRole(user.role) ? user.role : 'member';
+  return { id: user.id, name: user.name, email: user.email, role, admin: role === 'admin', mustChangePassword: !!user.mustChangePassword };
 }
 export async function isAuthenticated(event: RequestEvent) { return !!await principal(event); }
 export async function requireAuth(event: RequestEvent) {
   const user = await principal(event);
   if (!user) throw error(401, 'Silakan masuk.');
-  if (user.mustChangePassword && !['/api/session', '/api/password'].includes(event.url.pathname)) throw error(403, 'Ganti kata sandi sementara sebelum mengakses bucket.');
   return user;
 }
 export async function requireAdmin(event: RequestEvent) { const user = await requireAuth(event); if (!user.admin) throw error(403, 'Hanya admin yang dapat melakukan tindakan ini.'); return user; }
@@ -61,7 +75,7 @@ export function sameSecret(a: string, b: string) { if (a.length !== b.length) re
 export function setSession(event: RequestEvent, token: string) { event.cookies.set('r2_session', token, { path: '/', httpOnly: true, secure: event.url.protocol === 'https:', sameSite: 'strict', maxAge: 28800 }); }
 export function env(event: RequestEvent) {
   const settings = event.platform?.env;
-  if (settings?.DATABASE_URL) return { ...settings, DB: neonDatabase(settings.DATABASE_URL) };
-  if (!settings?.DB) throw error(503, 'Database belum dikonfigurasi.');
-  return settings;
+  if (!settings?.DATABASE_URL && !settings?.DB) throw error(503, 'Database belum dikonfigurasi.');
+  const injected = settings as typeof settings & { drizzle?: any; schema?: any; dialect?: 'sqlite' | 'postgres' };
+  return { ...settings, drizzle: injected.drizzle ?? createDatabase(settings) as any, schema: injected.schema ?? (settings.DATABASE_URL ? postgresSchema : sqliteSchema), dialect: injected.dialect ?? (settings.DATABASE_URL ? 'postgres' as const : 'sqlite' as const) };
 }

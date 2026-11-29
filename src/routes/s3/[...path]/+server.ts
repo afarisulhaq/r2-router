@@ -17,7 +17,7 @@ async function virtualBucketResponse(response: Response, alias: string) {
 const handle: RequestHandler = async event => {
   try {
     const auth = await authenticateS3(event);
-    if (auth.poolKey) return await servePoolS3(event, auth.settings.DB, auth.settings.ENCRYPTION_KEY, auth.poolKey, auth.bodyHash);
+    if (auth.poolKey) return await servePoolS3(event, auth.settings, auth.settings.ENCRYPTION_KEY, auth.poolKey, auth.bodyHash);
     const { settings, record, connection, bodyHash } = auth;
     const raw = event.url.pathname.slice('/s3'.length).replace(/^\//, '');
     const slash = raw.indexOf('/'), bucket = decodeURIComponent(slash < 0 ? raw : raw.slice(0, slash));
@@ -55,13 +55,13 @@ const handle: RequestHandler = async event => {
         const objectKey = item.Key!;
         try {
           validateKey(objectKey);
-          const response = await withQuotaMutation(settings.DB, connection.id, objectKey, null, async () => {
+          const response = await withQuotaMutation(settings, connection.id, objectKey, null, async () => {
             const value = await r2Request(connection, settings.ENCRYPTION_KEY, 'DELETE', objectKey);
             return { value, stored: value.ok, uncertain: value.status >= 500 };
           });
           if (!response.ok) throw new Error('InternalError');
           deleted.push(`<Deleted><Key>${xmlEscape(objectKey)}</Key></Deleted>`);
-          await activity(settings.DB, connection.id, 'object.deleted', objectKey, 'S3 gateway', record.owner_id);
+          await activity(settings, connection.id, 'object.deleted', objectKey, 'S3 gateway', record.owner_id);
         } catch (cause) {
           const code = isHttpError(cause) ? cause.status === 429 ? 'SlowDown' : cause.status === 409 ? 'OperationAborted' : cause.status === 400 ? 'InvalidArgument' : cause.status === 403 ? 'AccessDenied' : 'InternalError' : 'InternalError';
           failures.push(`<Error><Key>${xmlEscape(objectKey)}</Key><Code>${code}</Code></Error>`);
@@ -74,7 +74,7 @@ const handle: RequestHandler = async event => {
     for (const [name, value] of event.request.headers) if (name.startsWith('x-amz-meta-')) headers.set(name, value);
     if (multipart) {
       if (!key) return xml('<Error><Code>NotImplemented</Code></Error>', 501);
-      let response = await s3Multipart({ db: settings.DB, secret: settings.ENCRYPTION_KEY, connection, ownerId: record.owner_id, method: event.request.method, key, query: event.url.searchParams, headers, body });
+      let response = await s3Multipart({ database: settings, quotaDatabase: settings, secret: settings.ENCRYPTION_KEY, connection, ownerId: record.owner_id, method: event.request.method, key, query: event.url.searchParams, headers, body });
       if (['GET', 'POST'].includes(event.request.method)) response = await virtualBucketResponse(response, connection.id);
       const output = new Headers(response.headers); output.set('cache-control', 'private, no-store');
       return new Response(response.body, { status: response.status, headers: output });
@@ -91,7 +91,7 @@ const handle: RequestHandler = async event => {
       if ([...event.request.headers.keys()].some(name => name.startsWith('x-amz-copy-source-if-') || name === 'x-amz-metadata-directive')) {
         return xml('<Error><Code>NotImplemented</Code></Error>', 501);
       }
-      return xml(await copyObject(settings.DB, settings.ENCRYPTION_KEY, connection, record.owner_id, sourceKey, key));
+      return xml(await copyObject(settings, settings.ENCRYPTION_KEY, connection, record.owner_id, sourceKey, key));
     }
     if (event.request.method === 'PUT') { headers.set('if-none-match', '*'); headers.set('x-amz-content-sha256', 'UNSIGNED-PAYLOAD'); }
     const query = new URLSearchParams();
@@ -101,13 +101,13 @@ const handle: RequestHandler = async event => {
     }
     const upstream = () => r2Request(connection, settings.ENCRYPTION_KEY, event.request.method, key, query.size ? '?' + query : '', body, headers);
     let response = ['PUT', 'DELETE'].includes(event.request.method)
-      ? await withQuotaMutation(settings.DB, connection.id, key, event.request.method === 'PUT' ? body!.byteLength : null, async () => {
+      ? await withQuotaMutation(settings, connection.id, key, event.request.method === 'PUT' ? body!.byteLength : null, async () => {
           const value = await upstream();
           return { value, stored: value.ok, uncertain: value.status >= 500 };
         })
       : await upstream();
     if (!key && event.request.method === 'GET') response = await virtualBucketResponse(response, connection.id);
-    if (response.ok && ['PUT', 'DELETE'].includes(event.request.method)) await activity(settings.DB, connection.id, event.request.method === 'PUT' ? 'object.uploaded' : 'object.deleted', key, 'S3 gateway', record.owner_id);
+    if (response.ok && ['PUT', 'DELETE'].includes(event.request.method)) await activity(settings, connection.id, event.request.method === 'PUT' ? 'object.uploaded' : 'object.deleted', key, 'S3 gateway', record.owner_id);
     const output = new Headers(response.headers); output.set('cache-control', 'private, no-store'); output.delete('set-cookie');
     return new Response(response.body, { status: response.status, headers: output });
   } catch (e) {

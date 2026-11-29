@@ -10,6 +10,6 @@ export const POST: RequestHandler = async event => {
   const { source, destination } = input;
   validateKey(source);
   validateKey(destination);
-  await copyObject(settings.DB, settings.ENCRYPTION_KEY, connection, user.id, source, destination);
+  await copyObject(settings, settings.ENCRYPTION_KEY, connection, user.id, source, destination);
   return json({ ok: true }, { status: 201 });
 };
