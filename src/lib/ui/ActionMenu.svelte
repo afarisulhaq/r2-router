@@ -2,11 +2,12 @@
   import { scale } from 'svelte/transition';
   import { cubicOut } from 'svelte/easing';
   import Icon from './Icon.svelte';
+  import type { IconName } from './Icon.svelte';
   import { motionMs } from './motion';
 
   // Menu aksi per baris (⋯). Panel memakai popover top-layer seperti Select, jadi tidak terpotong
   // container tabel yang overflow-x-auto.
-  type Item = { label: string; onclick: () => void; danger?: boolean; disabled?: boolean };
+  type Item = { label: string; onclick: () => void; icon?: IconName; danger?: boolean; disabled?: boolean };
 
   let { items, label = 'Aksi' }: { items: Item[]; label?: string } = $props();
 
@@ -81,10 +82,13 @@
         role="menuitem"
         disabled={item.disabled}
         onclick={() => pick(item)}
-        class="w-full text-left rounded-md px-2.5 py-1.5 transition-colors duration-100 disabled:opacity-40 disabled:pointer-events-none
+        class="flex w-full items-center gap-2.5 text-left rounded-md px-2.5 py-1.5 transition-colors duration-100 disabled:opacity-40 disabled:pointer-events-none
           {item.danger ? 'text-rose-400 hover:bg-rose-500/10' : 'text-zinc-200 hover:bg-zinc-800 hover:text-zinc-50'}"
       >
-        {item.label}
+        {#if item.icon}
+          <Icon name={item.icon} class="h-3.5 w-3.5 shrink-0" />
+        {/if}
+        <span>{item.label}</span>
       </button>
     {/each}
   </div>

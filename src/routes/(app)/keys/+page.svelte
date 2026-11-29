@@ -203,9 +203,15 @@
     </Panel>
   {:else}
     <Panel title="Key">
-      <div class="px-4 py-5 text-xs text-zinc-500">
-        Belum ada virtual bucket yang bisa kamu akses di team ini.
-        {#if data.owner}<a href="/buckets" class="text-orange-400 hover:underline">Buat virtual bucket</a> dulu, lalu buat key untuknya.{:else}Minta owner team membuat bucket dan memberi izin akses.{/if}
+      <div class="flex min-h-36 flex-col items-center justify-center gap-2 px-4 py-8 text-center text-xs text-zinc-500">
+        <p>Belum ada virtual bucket yang bisa kamu akses di team ini.</p>
+        <p>
+          {#if data.owner}
+            <a href="/buckets" class="text-orange-400 hover:underline">Buat virtual bucket</a> dulu, lalu buat key untuknya.
+          {:else}
+            Minta owner team membuat bucket dan memberi izin akses.
+          {/if}
+        </p>
       </div>
     </Panel>
   {/if}

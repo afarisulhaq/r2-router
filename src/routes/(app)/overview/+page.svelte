@@ -90,7 +90,7 @@
           </span>
         </div>
       {:else}
-        <div class="px-4 py-6 text-xs text-zinc-500">
+        <div class="flex min-h-36 items-center justify-center px-4 py-8 text-center text-xs text-zinc-500">
           Belum ada akun R2 terhubung. Tambahkan koneksi untuk mulai memakai gateway.
         </div>
       {/each}

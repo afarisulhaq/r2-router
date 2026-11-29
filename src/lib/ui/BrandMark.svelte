@@ -4,9 +4,16 @@
   let { size = 'md' }: { size?: 'sm' | 'md' | 'lg' } = $props();
 
   const box = { sm: 'w-6 h-6', md: 'w-7 h-7', lg: 'w-8 h-8' } as const;
+  const dimension = { sm: 24, md: 28, lg: 32 } as const;
 </script>
 
-<svg class="{box[size]} shrink-0" viewBox="0 0 32 32" aria-hidden="true">
+<svg
+  width={dimension[size]}
+  height={dimension[size]}
+  class="{box[size]} shrink-0"
+  viewBox="0 0 32 32"
+  aria-hidden="true"
+>
   <rect width="32" height="32" rx="7" fill="#09090b" />
   <rect
     x="0.75"

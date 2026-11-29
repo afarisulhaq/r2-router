@@ -100,7 +100,7 @@
       {/each}
     </div>
   {:else}
-    <div class="rounded-lg border border-zinc-800/90 bg-zinc-900/20 px-4 py-8 text-xs text-zinc-500">
+    <div class="flex min-h-36 items-center justify-center rounded-lg border border-zinc-800/90 bg-zinc-900/20 px-4 py-8 text-center text-xs text-zinc-500">
       Belum ada akun R2 terhubung.
     </div>
   {/if}

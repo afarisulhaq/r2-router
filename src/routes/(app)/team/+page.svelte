@@ -1,6 +1,7 @@
 <script lang="ts">
   import { invalidateAll } from '$app/navigation';
   import { ActionMenu, Badge, Button, Dialog, Field, Icon, IconButton, Input, PageHeader, Panel, Select, toast } from '$lib/ui';
+  import type { IconName } from '$lib/ui/Icon.svelte';
   import { initials, relativeTime } from '$lib/types';
 
   type Permission = 'none' | 'read' | 'write';
@@ -180,19 +181,21 @@
     }
   }
 
-  type MenuItem = { label: string; onclick: () => void; danger?: boolean; disabled?: boolean };
+  type MenuItem = { label: string; onclick: () => void; icon?: IconName; danger?: boolean; disabled?: boolean };
   function memberActions(member: Member) {
     if (!team) return [];
     const items: MenuItem[] = [];
-    if (member.role !== 'owner') items.push({ label: 'Atur akses bucket', onclick: () => openAccess(member), disabled: (data.connections?.length ?? 0) === 0 });
+    if (member.role !== 'owner') items.push({ label: 'Atur akses bucket', icon: 'folder', onclick: () => openAccess(member), disabled: (data.connections?.length ?? 0) === 0 });
     items.push(
       {
         label: member.role === 'owner' ? 'Jadikan member biasa' : 'Jadikan owner',
+        icon: 'users',
         onclick: () => changeMemberRole(member),
         disabled: member.role === 'owner' && ownerCount <= 1
       },
       {
         label: member.id === data.meId ? 'Keluar dari team' : 'Keluarkan dari team',
+        icon: 'logout',
         danger: true,
         onclick: () => removeMember(member),
         disabled: member.role === 'owner' && (team.personal || ownerCount <= 1)

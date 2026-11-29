@@ -111,9 +111,9 @@
   function actions(account: Account) {
     const self = account.id === data.meId;
     return [
-      { label: account.has_password ? 'Reset kata sandi' : 'Atur kata sandi', onclick: () => openReset(account) },
-      { label: account.role === 'admin' ? 'Cabut admin' : 'Jadikan admin', onclick: () => toggleRole(account), disabled: self },
-      { label: account.disabled ? 'Aktifkan akun' : 'Nonaktifkan akun', danger: !account.disabled, onclick: () => toggleDisabled(account), disabled: self }
+      { label: account.has_password ? 'Reset kata sandi' : 'Atur kata sandi', icon: 'key' as const, onclick: () => openReset(account) },
+      { label: account.role === 'admin' ? 'Cabut admin' : 'Jadikan admin', icon: 'users' as const, onclick: () => toggleRole(account), disabled: self },
+      { label: account.disabled ? 'Aktifkan akun' : 'Nonaktifkan akun', icon: 'x' as const, danger: !account.disabled, onclick: () => toggleDisabled(account), disabled: self }
     ];
   }
 </script>

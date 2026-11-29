@@ -168,10 +168,9 @@
   }
 
   const rowActions = (bucket: VirtualBucket) => [
-    { label: 'Buka folder', onclick: () => goto(`/buckets/${bucket.id}`) },
-    { label: 'Kelola API key', onclick: () => goto('/keys') },
-    { label: 'Ubah bucket', onclick: () => openEdit(bucket) },
-    { label: 'Hapus bucket', danger: true, onclick: () => openDelete(bucket) }
+    { label: 'Kelola API key', icon: 'key' as const, onclick: () => goto('/keys') },
+    { label: 'Ubah bucket', icon: 'edit' as const, onclick: () => openEdit(bucket) },
+    { label: 'Hapus bucket', icon: 'trash' as const, danger: true, onclick: () => openDelete(bucket) }
   ];
 </script>
 
@@ -202,15 +201,12 @@
   >
     {#each buckets as bucket (bucket.id)}
       {@const rule = methods[bucket.method] ?? { label: bucket.method, tone: 'neutral' as const }}
-      <TableRow>
+      <TableRow onclick={() => goto(`/buckets/${bucket.id}`)}>
         <TableCell strong>
-          <a
-            href="/buckets/{bucket.id}"
-            class="inline-flex items-center gap-2 hover:text-orange-400 transition-colors"
-          >
+          <span class="inline-flex items-center gap-2">
             <Icon name="folder" class="w-4 h-4 text-orange-400/80" />
             <span>{bucket.name}</span>
-          </a>
+          </span>
         </TableCell>
         <TableCell>
           <div class="flex flex-wrap gap-1">
@@ -230,12 +226,9 @@
           {#if !bucket.scanned}<span class="text-amber-400 text-[10px] ml-1">belum dipindai</span>{/if}
         </TableCell>
         <TableCell align="right">
-          <div class="flex items-center justify-end gap-2">
-            <Button size="sm" variant="secondary" href="/buckets/{bucket.id}">Buka</Button>
-            {#if data.owner}
-              <ActionMenu items={rowActions(bucket)} label="Aksi {bucket.name}" />
-            {/if}
-          </div>
+          {#if data.owner}
+            <ActionMenu items={rowActions(bucket)} label="Aksi {bucket.name}" />
+          {/if}
         </TableCell>
       </TableRow>
     {:else}
