@@ -239,9 +239,30 @@ bun run deploy --secrets-file "$HOME/r2-hub-secrets.json"
 
 ### Deploy otomatis dari Git
 
-Untuk deploy setiap kali `main` berubah, push proyek ke GitHub atau GitLab, lalu hubungkan repo di **Workers & Pages → Worker → Settings → Builds**. Pilih `main` sebagai branch produksi, `bun run build` sebagai perintah build, dan `bunx wrangler deploy` sebagai perintah deploy. Pastikan nama Worker sama dengan `name` di `wrangler.jsonc`. Siapkan database dan secret runtime pada Worker mengikuti langkah di atas, lalu terapkan migrasi baru sebelum push yang membutuhkannya. [Konfigurasi Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/)
+Untuk deploy setiap kali `main` berubah, hubungkan repo GitHub atau GitLab di **Workers & Pages → Worker → Settings → Builds**. Workers Builds hanya menyediakan perintah **Build** dan **Deploy**; migrasi database dijalankan berurutan di dalam perintah Deploy, bukan melalui kolom terpisah.
 
-Tombol **Deploy to Cloudflare** memerlukan URL repo publik. Untuk membuat template satu klik yang lengkap, repo template juga perlu mengatur migrasi D1 pada perintah deploy. [Panduan tombol Deploy to Cloudflare](https://developers.cloudflare.com/workers/platform/deploy-buttons/)
+Untuk deployment yang memakai **Neon**, atur konfigurasi berikut:
+
+| Pengaturan Cloudflare | Nilai |
+| --- | --- |
+| Production branch | `main` |
+| Build command | `bun run build` |
+| Deploy command | `bun run db:migrate:neon && bunx wrangler deploy` |
+
+Workers Builds memasang dependency berdasarkan `packageManager` di `package.json` (repo ini mengunci Bun ke `bun@1.4.5`). Karena perintah Deploy memakai `&&`, `wrangler deploy` hanya dijalankan jika migrasi Neon berhasil. Jika migrasi gagal, proses deployment ikut gagal dan versi Worker baru tidak dipublikasikan.
+
+**Konfigurasi `DATABASE_URL` wajib di dua tempat yang berbeda:**
+
+1. **Build variables and secrets** di **Settings → Builds**: tambahkan `DATABASE_URL` sebagai secret. Nilai ini dipakai oleh `drizzle-kit migrate` saat perintah Deploy berjalan. Build secret hanya tersedia selama proses build/deploy dan tidak otomatis menjadi environment variable Worker.
+2. **Runtime Variables & Secrets** di pengaturan Worker: tambahkan `DATABASE_URL` sebagai Worker secret agar aplikasi dapat terhubung ke Neon saat menerima request. Tambahkan juga `SESSION_SECRET` dan `ENCRYPTION_KEY` sesuai tabel secret di atas.
+
+Jangan menaruh connection string di `wrangler.jsonc`, repository, atau log build. Gunakan connection string Neon dengan role yang memiliki izin menjalankan migration. Pastikan konfigurasi **Preview** tidak menjalankan `db:migrate:neon` terhadap database produksi; gunakan `bunx wrangler preview` atau database Neon khusus preview. Dengan begitu, push dari branch selain `main` tidak mengubah schema database produksi.
+
+Untuk deployment D1, jangan gunakan perintah migrasi Neon di atas. Terapkan migration D1 remote melalui `bunx wrangler d1 migrations apply DB --remote` sesuai prosedur D1 pada bagian sebelumnya sebelum deployment.
+
+Pastikan nama Worker sama dengan `name` di `wrangler.jsonc`. [Konfigurasi Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/) · [Build image dan versi Bun](https://developers.cloudflare.com/workers/ci-cd/builds/build-image/)
+
+Tombol **Deploy to Cloudflare** memerlukan URL repo publik. Jika template memakai Neon, perintah Deploy template juga harus menjalankan migration Neon sebelum `wrangler deploy`. [Panduan tombol Deploy to Cloudflare](https://developers.cloudflare.com/workers/platform/deploy-buttons/)
 
 ### Memindahkan data D1 ke Neon
 
